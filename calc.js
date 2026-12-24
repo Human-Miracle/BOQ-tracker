@@ -48,6 +48,10 @@ function calc(D){
     const v=S[s.id][b], steps=[...s.do,...s.ck];
     v.done=!!D.ticks[`${s.id}-done-${b}`];
     v.ticks=steps.filter(p=>D.ticks[`${s.id}-${p[0]}-${b}`]).length;
+    // An explicit move wins. Without one, any tick or payment means work has begun.
+    const mark=D.ticks[`${s.id}-start-${b}`];
+    v.state=v.done?'done':mark?.v||(v.ticks||v.spent>0?'doing':'todo');
+    v.started=v.state!=='todo'&&mark?.v==='doing'?mark.at:null; v.finished=v.done?D.ticks[`${s.id}-done-${b}`].at:null;
     v.prog=v.done?1:steps.length?v.ticks/steps.length:0;
     v.exp=v.done&&v.spent>0?v.spent:Math.max(v.plan+v.over,v.spent);
   }
@@ -66,6 +70,9 @@ function calc(D){
   return {set,L,S,X,isp,roll,price,billTot,shared};
 }
 const effect=(i,D)=>{const a={...D,issues:{...D.issues,[i.id]:{state:'accepted'}}},b={...D,issues:{...D.issues,[i.id]:{}}};return calc(a).roll(BL).plan-calc(b).roll(BL).plan};
+// The saved records that put one stage of one block into a state.
+const moveTo=(D,id,b,to,now)=>{const m=D.ticks[`${id}-start-${b}`],go={v:'doing',at:m?.v==='doing'?m.at:now};
+  return {[`${id}-done-${b}`]:to==='done'?{at:now}:null,[`${id}-start-${b}`]:to==='todo'?{v:'todo',at:now}:go}};
 // Lines that share a material, so one new price can update them all.
 const matKey=i=>{const n=i.n,g=n.match(/grade (\d+)/);
   if(/^Steel bars/.test(n))return 'steel bars';

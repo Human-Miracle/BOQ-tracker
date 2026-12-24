@@ -15,5 +15,8 @@ D=E();D.prices={'e2-3-A':{r:3000}};eq('price',calc(D).roll(BL).plan,766605704+22
 R=calc(E());let p=R.price('A');eq('rec',p.rec,near(271041739/3/.7,5e5));eq('margin',p.recGain,p.rec*.95-271041739/3);
 for(const i of ISSUES)if(i.ch){for(const [it] of i.ch)if(!ITEM[it])throw Error(i.id);console.log(i.id,i.t,effect(i,E()),i.ch.map(c=>ITEM[c[0]].n)[0])}
 eq('i1',effect(ISSUES[0],E()),-6480000);eq('i7',effect(ISSUES[6],E()),-3640560);
+D=E();const st=()=>calc(D).S.s2.A.state,is=(n,x)=>{if(st()!==x)throw Error(n+': '+st());ok++},mv=(to,t)=>{for(const [k,v] of Object.entries(moveTo(D,'s2','A',to,t)))v?D.ticks[k]=v:delete D.ticks[k]};
+is('new','todo');D.spends={a:{block:'A',stage:'s2',amount:5}};is('payment starts it','doing');mv('todo',1);is('moved back','todo');mv('doing',2);is('started','doing');mv('done',9);is('finished','done');
+if(calc(D).S.s2.A.started!==2||calc(D).S.s2.A.finished!==9)throw Error('dates');mv('doing',12);is('reopened','doing');eq('start date kept',calc(D).S.s2.A.started,2);
 console.log(p.rec,R.price('B').rec);for(const m of materials(R,STAGES.map(s=>s.id)))console.log(m.g,m.n,m.q.A,m.q.B,m.u,m.c,m.h?m.h(m.q.A+m.q.B):'');
 console.log(ok,'checks passed');`,c);
