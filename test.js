@@ -1,0 +1,19 @@
+const fs=require('fs'),vm=require('vm');const c=vm.createContext({console});
+vm.runInContext(['boq.js','content.js','calc.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
+const E=()=>({spends:{},extras:{},prices:{},ticks:{},issues:{},settings:{}});
+let ok=0;const eq=(n,a,b)=>{if(Math.abs(a-b)>.01)throw Error(n+': '+a+' != '+b);ok++};
+let D=E(),R=calc(D);
+eq('A',R.roll(['A']).bill,271041739);eq('B',R.roll(['B']).bill,495563965);eq('exp',R.roll(BL).exp,766605704);
+eq('items',BOQ.length,250);
+D.spends={a:{block:'A',stage:'s2',amount:40e6}};R=calc(D);eq('over',R.S.s2.A.exp,40e6);
+D.spends={a:{block:'both',stage:'s2',amount:10e6}};R=calc(D);eq('split',R.S.s2.A.spent+R.S.s2.B.spent,10e6);eq('expected unchanged',R.roll(BL).exp,766605704);
+D=E();D.spends={a:{block:'A',stage:'s2',item:'e1-1',amount:469600}};R=calc(D);eq('item over raises forecast',R.roll(BL).exp,766605704+100000);
+D.ticks={'s2-done-A':{on:true}};R=calc(D);eq('done uses spent',R.S.s2.A.exp,469600);
+D=E();D.ticks={'s2-done-A':{on:true}};eq('done w/o spend keeps plan',calc(D).S.s2.A.exp,32919069);
+D=E();D.extras={l:{name:'Land',stage:'s11',block:'both',amount:70e6}};D.settings={main:{share:'home'}};R=calc(D);eq('land home',R.S.s11.A.plan,30e6);
+D=E();D.prices={'e2-3-A':{r:3000}};eq('price',calc(D).roll(BL).plan,766605704+2271*500);
+R=calc(E());let p=R.price('A');eq('rec',p.rec,near(271041739/3/.7,5e5));eq('margin',p.recGain,p.rec*.95-271041739/3);
+for(const i of ISSUES)if(i.ch){for(const [it] of i.ch)if(!ITEM[it])throw Error(i.id);console.log(i.id,i.t,effect(i,E()),i.ch.map(c=>ITEM[c[0]].n)[0])}
+eq('i1',effect(ISSUES[0],E()),-6480000);eq('i7',effect(ISSUES[6],E()),-3640560);
+console.log(p.rec,R.price('B').rec);for(const m of materials(R,STAGES.map(s=>s.id)))console.log(m.g,m.n,m.q.A,m.q.B,m.u,m.c,m.h?m.h(m.q.A+m.q.B):'');
+console.log(ok,'checks passed');`,c);

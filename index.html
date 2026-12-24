@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Seven homes build tracker</title>
+<meta name="claude:search" content="A construction cost tracker for two residential blocks, seven homes in all. It shows each building stage with a checklist, materials and quantities, records spending against the bill of quantities, shows what is over or under budget, and works out a selling price per home. Blue blueprint header with a drawing of the blocks that fills in as work is finished. Also: building budget app, BOQ tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1522);--ink:light-dark(#14202e,#e9eef5);--mute:light-dark(#54616f,#a3b1c2);--line:light-dark(#d9dfe6,#2a384b);--soft:light-dark(#f2f5f8,#152032);--blue:#1b4a9c;--link:light-dark(#1b4a9c,#8fb8ff);--fill:light-dark(#1b4a9c,#6fa0f5);--over:light-dark(#c2311c,#ff8d78);--overfill:light-dark(#d8432b,#f0705a);--ok:light-dark(#0b6e4f,#6fd3ac);--warn:light-dark(#fff1d6,#3a2c10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800;text-wrap:balance}h2{font-size:25px;line-height:1.15;font-weight:800}h3{font-size:18px;font-weight:700}
+.w{max-width:1200px;margin:auto;padding-inline:max(16px,3vw)}
+.top{background:var(--blue);color:#fff}.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:14px;flex-wrap:wrap}.bar b{font-size:17px}
+.seg{display:inline-flex;border:1px solid #ffffff80;border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;background:none;color:#fff;padding:0 14px}.seg button[aria-pressed=true]{background:#fff;color:#1b4a9c}
+nav{background:#153b7e;color:#fff;position:sticky;top:0;z-index:5}nav .w{display:flex;overflow-x:auto;scrollbar-width:none}nav a{flex:none;color:#fff;text-decoration:none;padding:12px 14px;font-weight:600;border-bottom:3px solid transparent}nav a:first-child{margin-left:-14px}nav a[aria-current]{border-color:#fff}
+button,.btn{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p{background:var(--fill);border-color:var(--fill);color:light-dark(#fff,#0d1522)}button.q{border:0;background:none;color:var(--link);padding:0 8px}button.danger{color:var(--over)}
+.hero .p{background:#fff;color:#1b4a9c;border-color:#fff}
+:focus-visible{outline:3px solid light-dark(#e58a00,#ffc04d);outline-offset:2px}
+input,select{font:16px Figtree,system-ui,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1px solid light-dark(#8995a3,#5b6c82);border-radius:8px;background:var(--bg);color:var(--ink)}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}label small,.m{color:var(--mute);font-weight:400}small,.m{font-size:14px}
+.hero{padding-block:clamp(18px,3vw,36px) 0}.hero .g{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:end}.hero .t{padding-bottom:30px;display:grid;gap:14px;justify-items:start}.hero svg{width:100%;display:block}.hero p{font-size:17px;color:#e3ebf8}
+main{padding-block:30px 70px;display:grid;gap:40px}main>section{display:grid;gap:16px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-block:2px solid var(--ink);gap:0 24px;padding-block:14px;row-gap:14px}.figs b{display:block;font-size:24px;font-weight:800;line-height:1.2}.figs span{color:var(--mute);font-size:14px}
+.over{color:var(--over)!important}.good{color:var(--ok)!important}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding-block:14px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}a.row:hover h3{text-decoration:underline}.row .r{text-align:right;font-weight:700}.row .full{grid-column:1/-1}
+.track{height:12px;background:var(--line);border-radius:3px;position:relative;overflow:hidden}.track i{position:absolute;inset:0 auto 0 0;background:var(--fill)}.track i+i{background:var(--overfill)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:32px}.two>div{display:grid;gap:10px;align-content:start}
+.head{display:flex;justify-content:space-between;gap:10px 16px;align-items:center;flex-wrap:wrap}.act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.step{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding-block:8px;border-bottom:1px solid var(--line)}.tick{min-width:54px;padding:0 10px;color:var(--mute)}.tick[aria-pressed=true]{background:var(--fill);color:light-dark(#fff,#0d1522);border-color:var(--fill)}
+.done>span{color:var(--mute);text-decoration:line-through}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--ink)}td,th{padding:9px 10px 9px 0;vertical-align:top}td{border-bottom:1px solid var(--line)}.n{text-align:right;white-space:nowrap}td button.q{min-height:36px;padding:0 6px}
+tr.sec td{font-weight:800;font-size:17px;padding-top:22px;border-color:var(--ink)}
+.note{background:var(--warn);padding:12px 14px;border-radius:8px}
+.card{border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:10px;align-content:start}.card.off{background:var(--soft)}.big{font-size:clamp(32px,5vw,44px);font-weight:800;line-height:1.05}
+.stk{display:flex;height:34px;border-radius:5px;overflow:hidden}.stk i{display:block}.kv{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}.kv i{width:12px;height:12px;border-radius:2px}.kv b{text-align:right}
+.c1{background:#1b4a9c}.c2{background:#7a8796}.c3{background:#e39a1d}.c4{background:#148560}:root[data-theme=dark] .c1{background:#6fa0f5}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .c1{background:#6fa0f5}}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0a1424a8}dialog form{padding:20px;display:grid;gap:14px}dialog .err{color:var(--over);font-weight:600}dialog .err:empty{display:none}
+label.ch{display:flex;gap:10px;align-items:start;font-weight:500}label.ch input{width:22px;min-height:22px;flex:none}
+#toast{position:fixed;inset:auto 0 18px;margin:auto;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:9;min-height:48px}#toast[hidden]{display:none}#toast button{background:none;border:0;color:inherit;text-decoration:underline}
+#status:empty{display:none}#status{background:var(--warn);color:var(--ink);padding-block:10px}
+@media(max-width:760px){.hero .g{grid-template-columns:1fr;gap:4px}.hero .t{padding-bottom:6px}}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0 2px 8.5em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:left;width:8em;margin-left:-8.5em;color:var(--mute)}.stack td:first-child{padding-left:0;font-weight:600}.stack td:first-child::before,.stack td:empty{display:none}.stack tr.sec{padding-bottom:0;border-color:var(--ink)}.stack td.a{padding-left:0}.stack td.a::before{display:none}}
+@media(prefers-reduced-motion:no-preference){.track i,.hero [fill-opacity]{transition:width .4s,fill-opacity .6s}}
+</style></head><body>
+<header class="top"><div class="w bar"><b>Seven homes build tracker</b><div class="seg" role="group" aria-label="Which block to show"><button data-block="both">Both</button><button data-block="A">Block A</button><button data-block="B">Block B</button></div></div></header>
+<nav aria-label="Sections"><div class="w" id="nav"></div></nav>
+<div id="status" role="status"></div>
+<div id="hero" class="top"></div>
+<main class="w" id="main"><p>Loading your project…</p></main>
+
+<dialog id="spendDlg" aria-labelledby="spT"><form id="spendForm" novalidate>
+<h2 id="spT">Record spending</h2>
+<label>Amount spent (₦)<input id="spAmount" inputmode="decimal" autocomplete="off" placeholder="12,300,000"><small>You can type 12.3m or 450k</small></label>
+<div class="fields"><label>Stage<select id="spStage"></select></label><label>Block<select id="spBlock"><option value="A">Block A</option><option value="B">Block B</option><option value="both">Both blocks (shared out)</option></select></label></div>
+<label>What was it for?<select id="spItem"></select></label>
+<div class="fields"><label>Date<input id="spDate" type="date"></label><label>Paid to<input id="spWho" autocomplete="off" placeholder="Supplier or worker"></label></div>
+<label>Note<input id="spNote" autocomplete="off" placeholder="Receipt number, quantity bought"></label>
+<p id="spPrev" class="note" aria-live="polite"></p><p class="err" id="spErr" role="alert"></p>
+<div class="act"><button class="p" value="save">Save</button><button value="more" id="spMore">Save and add another</button><button type="button" data-close>Cancel</button><button type="button" class="danger" id="spDel">Delete</button></div></form></dialog>
+
+<dialog id="extraDlg" aria-labelledby="exT"><form id="extraForm" novalidate>
+<h2 id="exT">Add a cost to the plan</h2>
+<label>What is it?<input id="exName" autocomplete="off" placeholder="Kitchen cabinets"></label>
+<label>Expected cost (₦)<input id="exAmount" inputmode="decimal" autocomplete="off" placeholder="0"><small>This is the plan, not money already spent</small></label>
+<div class="fields"><label>Stage<select id="exStage"></select></label><label>Block<select id="exBlock"><option value="both">Both blocks (shared out)</option><option value="A">Block A</option><option value="B">Block B</option></select></label></div>
+<label>Note<input id="exNote" autocomplete="off"></label><p class="err" id="exErr" role="alert"></p>
+<div class="act"><button class="p">Save</button><button type="button" data-close>Cancel</button><button type="button" class="danger" id="exDel">Delete</button></div></form></dialog>
+
+<dialog id="priceDlg" aria-labelledby="prT"><form id="priceForm" novalidate>
+<h2 id="prT">Change quantity or price</h2><p id="prSub" class="m"></p>
+<div class="fields"><label id="prQAl"><span>Block A quantity</span><input id="prQA" inputmode="decimal"></label><label id="prRAl"><span>Block A price each (₦)</span><input id="prRA" inputmode="decimal"></label><label id="prQBl"><span>Block B quantity</span><input id="prQB" inputmode="decimal"></label><label id="prRBl"><span>Block B price each (₦)</span><input id="prRB" inputmode="decimal"></label></div>
+<label class="ch" id="prAllL"><input type="checkbox" id="prAll"><span id="prAllT"></span></label>
+<p class="err" id="prErr" role="alert"></p>
+<div class="act"><button class="p">Save</button><button type="button" data-close>Cancel</button><button type="button" id="prReset">Go back to the bill</button></div></form></dialog>
+<div id="toast" role="status" hidden><span></span><button></button></div>
+<script src="boq.js"></script><script src="content.js"></script><script src="calc.js"></script><script src="app.js"></script>
+</body></html>
