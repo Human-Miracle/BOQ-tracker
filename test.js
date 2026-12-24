@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm');const c=vm.createContext({console});
-vm.runInContext(['boq.js','content.js','calc.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
+vm.runInContext(['server/boq.js','server/content.js','public/calc.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
 const E=()=>({spends:{},extras:{},prices:{},ticks:{},issues:{},settings:{}});
 let ok=0;const eq=(n,a,b)=>{if(Math.abs(a-b)>.01)throw Error(n+': '+a+' != '+b);ok++};
 let D=E(),R=calc(D);

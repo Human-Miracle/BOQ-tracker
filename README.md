@@ -16,22 +16,30 @@ seven homes: three 4-bed (Block A) and four 5-bed (Block B).
 ## Files
 | File | Purpose |
 |---|---|
-| `index.html` | Page layout and styles |
-| `app.js` | Screens, forms and the board |
-| `scene.js` | The 3D model |
-| `store.js` | Where entries are saved |
-| `calc.js` | Budget, forecast and pricing rules |
-| `content.js` | Stages, checklists and bill checks |
-| `boq.js` | Priced items from both bills |
-| `vendor/three.min.js` | three.js r128 (MIT licence) |
-| `test.js` | Calculation tests: `node test.js` |
+| `public/index.html` | Page layout and styles |
+| `public/boot.js` | Sign-in card, then loads the rest |
+| `public/app.js` | Screens, forms and the board |
+| `public/calc.js` | Budget, forecast and pricing rules |
+| `public/scene.js` | The 3D model |
+| `public/store.js` | Saving, syncing between devices |
+| `public/vendor/three.min.js` | three.js r128 (MIT licence) |
+| `api/session.mjs` | Signing in, joining, new password, signing out |
+| `api/data.mjs` | Reads and saves entries |
+| `api/plan.mjs` | Sends the bills to people who are signed in |
+| `server/core.mjs` | Database, passwords and sessions |
+| `server/boq.js`, `server/content.js` | Priced items, stages and bill checks |
+| `test.js` | Calculation tests: `npm test` |
 
-## Running it
-The app is plain HTML and JavaScript with no build step, so any static host
-works. Vercel needs no settings.
+## Setting up accounts on Vercel
+1. In the Vercel project, open **Storage**, create a **Neon** database and connect it
+   to this project for Production. Vercel adds `DATABASE_URL` for you.
+2. In **Settings > Environment Variables**, add `SIGNUP_CODE`, a secret code of at
+   least 8 characters. People need it to create an account or set a new password.
+3. **Redeploy**, open the site and create your account. Tables are created on first use.
 
-## Where entries are saved
-- **On a website such as Vercel:** in the visitor's own browser, on that device
-  only. Use **Back up** and **Restore** in the footer to move entries to another
-  device. Clearing the browser's site data deletes them.
-- **As a Claude artifact:** in the artifact's own database.
+Everyone with an account sees and edits the same project. To stop new sign-ups,
+change `SIGNUP_CODE` and redeploy.
+
+Until either is set, the site works without accounts: entries stay in the browser
+and **anyone with the link can see the prices**. With only one of the two set, the
+site is locked and says what is missing.

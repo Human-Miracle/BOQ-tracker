@@ -14,13 +14,14 @@ const bs=()=>block==='both'?BL:[block];
 const SN={todo:'Not started',doing:'In progress',done:'Finished'}, WORK=STAGES.filter(s=>s.do.length);
 
 /* saving */
-const chains={};
+const chains={}, why=e=>e?.code==='quota_exceeded'?'Storage is full, so that was not saved.':e?.code==='signed-out'?'That was not saved, because you were signed out. Sign in and try again.':'That was not saved. Check your connection and try again.';
+const writeAll=async(ch,fresh)=>{if(!db||live.size<COLS.length){toast('Not connected yet. Try again in a moment.');return false}try{await db.batch(ch,fresh);return true}catch(e){toast(why(e));return false}};
 const write=(path,data)=>{
   if(!db||live.size<COLS.length){toast('Not connected yet, so that was not saved. Try again in a moment.');return Promise.resolve(false)}
   const go=async()=>{const ref=db.doc(path),f=()=>data?ref.set(data):ref.delete();
     try{await f();return true}catch(e){
       if(e?.code==='unavailable'){await new Promise(r=>setTimeout(r,700+Math.random()*600));try{await f();return true}catch{}}
-      toast(e?.code==='quota_exceeded'?'Storage is full, so that was not saved.':'That was not saved. Check your connection and try again.');return false}};
+      toast(why(e));return false}};
   return chains[path]=(chains[path]||Promise.resolve()).then(go);
 };
 let tt;const toast=(t,b,f)=>{const e=$('toast');e.hidden=false;e.firstChild.textContent=t;const k=e.lastChild;k.hidden=!b;k.textContent=b||'';k.onclick=()=>{e.hidden=true;f()};clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,b?9000:5000)};
@@ -70,7 +71,7 @@ const drawing=()=>{
     strip=box(x+6,top+6,w-6,8)+(fl>2?box(x+6,top+6+fh,w-6,8):'');
     const pipe=x+w+16;
     return `<g opacity="${bs().includes(b)?1:.28}">`+part('s2',b,'#b9c2cd',ft+box(x-5,g,w+16,6))+part('s4',b,'#c9b8a2',wall)+part('s8',b,'#efe7da',wall)+part('s9',b,'#e39a1d',strip)+part('s3',b,'#98a4b3',fr)+part('s7',b,'#8fd0ee',win)+part('s5',b,'#d8432b',`M${x-12} ${top}L${x+22} ${top-32}H${x+w-16}L${x+w+18} ${top}z`)+part('s6',b,'#54c3a4',box(pipe,g-70,3,70)+box(pipe+19,g-70,3,70)+`M${pipe-3} ${g-70}v-24q14-9 28 0v24z`+box(pipe-1,g+10,24,16))+`<text x="${x+w/2}" y="346" fill="#111" text-anchor="middle" font-size="15" font-weight="700">Block ${b}: ${HOMES[b]} × ${KIND[b]}</text></g>`};
-  return `<svg viewBox="0 0 640 358" role="img" aria-label="Drawing of the two blocks. Parts fill with colour as stages are finished."><path d="M0 296H640" stroke="#111" stroke-width="2"/><path d="M0 296H640V358H0z" fill="#e0a800"/>${bld('A',22,3,2,64)}${bld('B',296,4,3,70)}</svg>`};
+  return `<svg viewBox="0 0 640 358" role="img" aria-label="Drawing of the two blocks. Parts fill with colour as stages are finished."><path d="M0 296H640" stroke="#111" stroke-width="2"/><path d="M0 296H640V358H0z" fill="#cfd5d9"/>${bld('A',22,3,2,64)}${bld('B',296,4,3,70)}</svg>`};
 
 const missing=()=>MISSING.filter(m=>!D.issues['miss-'+m[0]]&&!Object.values(R.X).some(x=>x.k===m[0]));
 
@@ -227,7 +228,8 @@ const backup=()=>offer(()=>save(`build-tracker-backup-${today()}.json`,JSON.stri
 const isO=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const restoreFile=async f=>{let d;try{d=JSON.parse(await f.text());if(d.app!=='seven-homes'||!isO(d.data))throw 0}catch{toast('That is not a backup from this app.');return}
   const jobs=[];for(const c of COLS)if(isO(d.data[c]))for(const [id,x] of Object.entries(d.data[c])){if(!/^[\w-]{1,80}$/.test(id)||!isO(x))continue;if((c==='spends'||c==='extras')&&!(typeof x.amount==='number'&&x.amount>0&&['A','B','both'].includes(x.block)))continue;jobs.push([c+'/'+id,x])}
-  toast(`Restoring ${jobs.length} entries…`);for(const [p,x] of jobs)if(!await write(p,x))return;toast(`${jobs.length} entries restored.`)};
+  if(!jobs.length){toast('That backup has no entries in it.');return}
+  toast(`Restoring ${jobs.length} entries…`);if(await writeAll(jobs))toast(`${jobs.length} entries restored.`)};
 
 /* events */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -245,7 +247,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.issue)write('issues/'+d.issue,d.st?{state:d.st,at:Date.now()}:null);
   else if(d.look){look=d.look;Scene.look(look);document.body.dataset.look=look;for(const x of document.querySelectorAll('[data-look]'))x.setAttribute('aria-pressed',x.dataset.look===look)}
   else if(d.turn)Scene.turn(d.turn*Math.PI/6);
-  else if('export' in d)exportX();else if('backup' in d)backup();else if('restore' in d)$('file').click()});
+  else if('export' in d)exportX();else if('backup' in d)backup();else if('restore' in d)$('file').click();else if('out' in d)signOut();else if(d.bring)bring(d.bring==='yes')});
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f)};
 for(const i of ['spendDlg','extraDlg','priceDlg'])$(i).addEventListener('click',e=>{if(e.target===$(i)&&i==='priceDlg')$(i).close()});
 document.addEventListener('mouseover',e=>{const a=e.target.closest?.('[data-hov]');if(Scene.ok()&&a&&a!==e.relatedTarget?.closest?.('[data-hov]'))Scene.hover(a.dataset.hov)});
@@ -269,17 +271,26 @@ self.claude?.hot?.snapshot(()=>{const d=Object.keys(FORM).find(k=>$(k).open);ret
 const restore=()=>{const s=draft;draft=null;if(!s?.d)return;if(s.d==='spendDlg'){openSpend({...s.sp,stage:s.f[1]});fillItems(s.f[3])}else if(s.d==='extraDlg')openExtra(s.xe);else if(ITEM[s.pr])openPrice(s.pr);sp=s.sp||sp;xe=s.xe||xe;dateTouched=s.dateTouched;FORM[s.d].forEach((i,j)=>$(i).value=s.f[j]);preview()};
 self.claude?.hot?.ready?.(s=>{draft=s;if(live.size===COLS.length)restore()});
 
+/* entries made in this browser before there were accounts */
+const old=()=>{if(mode!=='account')return [];try{if(localStorage.getItem('seven-homes-moved'))return []}catch{return []}
+  const a=Store.saved();return COLS.flatMap(c=>isO(a[c])?Object.entries(a[c]).filter(([id,x])=>/^[\w-]{1,80}$/.test(id)&&isO(x)).map(([id,x])=>[c+'/'+id,x]):[]).filter(([p])=>!db.has(p))};
+const offerOld=()=>{const a=old(),e=$('bring');e.hidden=!a.length;if(!a.length)return;const n=a.filter(x=>x[0].startsWith('spends/')).length;
+  e.innerHTML=`<p><b>This browser has ${a.length} ${a.length===1?'entry':'entries'} from before you had an account${n?`, including ${n} ${n===1?'payment':'payments'}`:''}.</b> Add them online so they show on every device.</p><div class="act"><button class="p" data-bring="yes">Add them</button><button data-bring="no">Leave them out</button></div>`};
+const bring=async yes=>{const a=old();if(yes&&a.length&&!await writeAll(a,true))return;try{localStorage.setItem('seven-homes-moved','1')}catch{}$('bring').hidden=true;if(yes)toast(`${a.length} ${a.length===1?'entry':'entries'} added online.`)};
+const signOut=async()=>{try{await Net.send('/api/session','DELETE',{});location.reload()}catch(e){toast(e.message)}};
+
 /* start */
-enter();render();count();
+document.body.classList.add('on');enter();render();count();
 (async()=>{
   const st=$('status'),say=t=>st.textContent=t;
   const timer=setTimeout(()=>say('Your saved data can’t be reached yet, so these figures may be out of date. The page will keep trying.'),10000);
   self.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{});
-  ({db,where:mode}=await Store.open());
-  $('where').textContent=mode==='device'?'Your entries are saved in this browser on this device only. Back up often, and use Restore to move them to another device.':mode==='cloud'?'Your entries are saved to your Claude account.':'';
+  try{({db,where:mode}=await Store.open())}catch(e){clearTimeout(timer);say(`${e?.message||'Your saved entries could not be reached.'} Reload the page to try again.`);return}
+  $('where').textContent=mode==='device'?'Your entries are saved in this browser on this device only. Back up often, and use Restore to move them to another device.':mode==='account'?`Signed in as ${Net.user.name}. Your entries are saved online and show on every device you sign in on.`:'';
+  document.querySelector('[data-out]').hidden=mode!=='account';
   if(!db){clearTimeout(timer);say('Saving is not available here, because this browser is blocking storage. You can still read the plan.');return}
   for(const n of COLS)db.collection(n).onSnapshot(s=>{D[n]=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));
-    if(!s.metadata.fromCache&&!live.has(n)){live.add(n);if(live.size===COLS.length){clearTimeout(timer);say('');refresh();restore();return}}refresh()},
+    if(!s.metadata.fromCache&&!live.has(n)){live.add(n);if(live.size===COLS.length){clearTimeout(timer);say('');refresh();restore();offerOld();return}}refresh()},
     ()=>{clearTimeout(timer);live.delete(n);say('The connection to your saved data was lost. Reload the page to carry on.')});
 })();
 }
