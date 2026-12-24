@@ -92,7 +92,7 @@ const matKey=i=>{const n=i.n,g=n.match(/grade (\d+)/);
   return null};
 const BAR={10:7.4,12:10.66,16:18.95}, BAGS={10:4.4,15:6.3,25:8};
 function materials(R,ids){
-  const M=new Map, add=(g,n,u,v,b,q,c,h)=>{const k=g+n;M.has(k)||M.set(k,{g,n,u,q:{A:0,B:0},c:0,h});const m=M.get(k);m.q[b]+=q;m.c+=c};
+  const M=new Map, add=(g,n,u,v,b,q,c,h)=>{const k=g+n;M.has(k)||M.set(k,{g,n,u,q:{A:0,B:0},k:{A:0,B:0},c:0,h});const m=M.get(k);m.q[b]+=q;m.k[b]+=c;m.c+=c};
   for(const i of ids.flatMap(s=>itemsOf[s])) for(const b of BL){
     const {q,plan}=R.L[i.id][b], n=i.n, u=i.u; let m;
     if(!q)continue;
