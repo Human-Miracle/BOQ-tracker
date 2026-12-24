@@ -84,12 +84,12 @@ tr.sec td{font-size:19px;font-weight:400;letter-spacing:-.025em;padding:28px 0 1
 .sub{display:flex;gap:8px;flex-wrap:wrap}.sub a[aria-current]{background:var(--ink);color:#fff}
 .chk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:12px 36px;padding-block:22px;border-top:1px solid var(--line);align-items:start}.chk:first-child{border:0;padding-top:4px}.chk>div{display:grid;gap:8px}.chk .act{width:172px}
 .homes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:18px}.homes>.crd .x{font-size:clamp(38px,4.6vw,70px)}
-.stk{display:flex;height:46px;gap:3px;border-radius:99px;overflow:hidden}.stk i{display:block}.c1{background:#1b1e21}.c2{background:#8a7462}.c3{background:#c3cace}.c4{background:var(--or)}.kv{display:grid;grid-template-columns:auto 1fr auto;gap:9px 12px;align-items:center}.kv b{text-align:right}.kv i{width:12px;height:12px;border-radius:4px}
+.stk{display:flex;height:46px;gap:3px;border-radius:99px;overflow:hidden}.stk i{display:block}.c1{background:#1b1e21}.c2{background:#8a7462}.c3{background:#c3cace}.c4{background:var(--or)}.c5{background:#7fa3c4}.lc{display:grid;grid-template-columns:1fr auto;gap:5px 14px;padding-block:9px}.lc>div,.lc>.m{grid-column:1/-1}.shl{max-height:46dvh;overflow:auto;background:#fff;border-radius:18px;padding:4px 16px}.kv{display:grid;grid-template-columns:auto 1fr auto;gap:9px 12px;align-items:center}.kv b{text-align:right}.kv i{width:12px;height:12px;border-radius:4px}
 .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px}
 footer{padding:30px var(--g) 34px;display:flex;justify-content:space-between;gap:14px 30px;flex-wrap:wrap;align-items:center}footer p{max-width:46em}
 
 dialog{border:0;padding:0;background:#f7f8f8;color:var(--ink);width:min(500px,calc(100vw - 28px));height:calc(100dvh - 28px);max-height:none;margin:14px 14px 14px auto;border-radius:32px;box-shadow:0 40px 90px -20px #1b253080}dialog::backdrop{background:#1b25304d;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}dialog form{padding:clamp(20px,3vw,32px);display:grid;gap:18px;align-content:start;min-height:100%}dialog h2{font-size:30px;font-weight:300}
-#spAmount,#exAmount{font-size:clamp(38px,8vw,54px);font-weight:300;letter-spacing:-.045em;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;padding:4px 0;min-height:76px;background:none}#spAmount:focus,#exAmount:focus{outline:0;border-color:var(--or);box-shadow:0 1.5px 0 var(--or)}
+#spAmount,#exAmount,#laAmount{font-size:clamp(38px,8vw,54px);font-weight:300;letter-spacing:-.045em;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;padding:4px 0;min-height:76px;background:none}#spAmount:focus,#exAmount:focus,#laAmount:focus{outline:0;border-color:var(--or);box-shadow:0 1.5px 0 var(--or)}
 .pk{display:flex;gap:6px;flex-wrap:wrap}.pk button{padding:0 15px;font-weight:500}.pk button[aria-pressed=true]{background:var(--ink);color:#fff}
 .err{color:var(--over);font-weight:600}.err:empty{display:none}label.ch{display:flex;gap:10px;font-weight:500}label.ch input{width:22px;min-height:22px;flex:none}
 #toast{position:fixed;inset:auto 0 24px;margin:auto;width:max-content;max-width:calc(100vw - 32px);background:#1b1e21;color:#fff;padding:6px 22px;border-radius:26px;display:flex;gap:10px;align-items:center;z-index:50;min-height:52px;font-weight:500;box-shadow:0 20px 40px -14px #1b253099}#toast button{color:#ffb27d;box-shadow:none;padding:0 6px;background:none;flex:none}
@@ -122,7 +122,7 @@ dialog{width:100vw;max-width:none;height:auto;max-height:94dvh;margin:auto 0 0;b
 <div id="status" role="status"></div>
 <main id="main"></main>
 <div id="bring" class="crd" role="region" aria-label="Entries saved in this browser" hidden></div>
-<footer><p class="m" id="where"></p><div class="act"><button data-export>Download spreadsheet</button><button data-backup>Back up</button><button data-restore>Restore</button><button data-out hidden>Sign out</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="Backup file"></div></footer>
+<footer><p class="m" id="where"></p><div class="act"><button data-export>Download spreadsheet</button><button data-backup>Back up</button><button data-restore>Restore</button><input type="file" id="xls" accept=".xlsx,.xls" hidden aria-label="Budget and Expense Tracker file"><button data-out hidden>Sign out</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="Backup file"></div></footer>
 
 <dialog id="spendDlg" aria-labelledby="spT"><form id="spendForm" novalidate>
 <div class="head"><h2 id="spT">Add spending</h2><button type="button" class="q" data-close>Close</button></div>
@@ -142,6 +142,19 @@ dialog{width:100vw;max-width:none;height:auto;max-height:94dvh;margin:auto 0 0;b
 <label>Stage<select id="exStage"></select></label><label>Block<select id="exBlock"><option value="both">Both blocks, shared out</option><option value="A">Block A</option><option value="B">Block B</option></select></label>
 <label>Note<input id="exNote" autocomplete="off"></label><p class="err" id="exErr" role="alert"></p>
 <div class="act"><button class="p">Save</button><button type="button" class="danger" id="exDel">Delete</button></div></form></dialog>
+
+<dialog id="landDlg" aria-labelledby="laT"><form id="landForm" novalidate>
+<div class="head"><h2 id="laT">Add a cost</h2><button type="button" class="q" data-close>Close</button></div>
+<label>What was it for?<input id="laName" autocomplete="off" placeholder="Agent fee"></label>
+<label>Paid so far in naira<input id="laAmount" inputmode="decimal" autocomplete="off" placeholder="0"><small>You can type 6m or 450k</small></label>
+<label>Full price, if more is still to pay<input id="laBudget" inputmode="decimal" autocomplete="off"></label>
+<label>Type of cost<input id="laCat" list="laCats" autocomplete="off"><datalist id="laCats"><option>Land<option>Legal<option>Approval<option>Design<option>Operations<option>Travel<option>BOQ<option>Other</datalist></label>
+<div class="fields"><label>Date<input id="laDate" type="date"></label><label>Paid to<input id="laWho" autocomplete="off"></label></div>
+<label>Note<input id="laNote" autocomplete="off"></label>
+<label class="ch"><input type="checkbox" id="laIn"><span>Count this in the cost of these homes</span></label><p class="err" id="laErr" role="alert"></p>
+<div class="act"><button class="p">Save</button><button type="button" class="danger" id="laDel">Delete</button></div></form></dialog>
+
+<dialog id="sheetDlg" aria-labelledby="shT"><form id="sheetForm"><div class="head"><h2 id="shT">Import these costs?</h2><button type="button" class="q" data-close>Close</button></div><div id="shBody" style="display:grid;gap:16px"></div><div class="act"><button class="p" id="shGo">Import</button><button type="button" data-close>Cancel</button></div></form></dialog>
 
 <dialog id="priceDlg" aria-labelledby="prT"><form id="priceForm" novalidate>
 <div class="head"><h2 id="prT">Change quantity or price</h2><button type="button" class="q" data-close>Close</button></div><p id="prSub"></p>

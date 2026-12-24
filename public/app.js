@@ -6,7 +6,7 @@ const U=u=>({m2:'m²',m3:'m³',nr:'',sum:''}[u]??u), pc=x=>Math.round(x*100)+'%'
 const parse=s=>{const m=String(s).replace(/[₦,\s]/g,'').match(/^(\d*\.?\d+)(k|m|bn)?$/i);return m?+(m[1]*({k:1e3,m:1e6,bn:1e9}[m[2]?.toLowerCase()]||1)).toFixed(2):NaN};
 const today=()=>{const d=new Date;return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
 const day=s=>{const [y,m,d]=String(s||'').split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'No date'};
-const COLS=['spends','extras','prices','ticks','issues','settings'];
+const COLS=['spends','extras','prices','ticks','issues','settings','land'];
 const D=Object.fromEntries(COLS.map(c=>[c,{}]));
 let R=calc(D), db=null, dl=null, mode='', live=new Set, block='both', q='', draft=null, moving=false, focusNext=null;
 try{block=localStorage.getItem('block')||'both'}catch{}
@@ -29,7 +29,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 /* shared pieces */
 const I=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const NAV=[['overview','Overview',I('M3 11 12 4l9 7v9H3z')],['stages','Stages',I('M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z')],['spending','Spending',I('M3 6h18v12H3zM3 10h18')],['selling-price','<span class="lg">Selling price</span><span class="sm">Price</span>',I('M4 4h8l8 8-8 8-8-8zM8 8h.01')],['checks','<span class="lg">The bills</span><span class="sm">Bills</span>',I('M6 3h12v18H6zM9 8h6M9 12h6M9 16h4')]];
+const NAV=[['overview','Overview',I('M3 11 12 4l9 7v9H3z')],['stages','Stages',I('M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z')],['spending','Spending',I('M3 6h18v12H3zM3 10h18')],['land','Land',I('M3 20h18M6 20V9l6-5 6 5v11M10 20v-5h4v5')],['selling-price','<span class="lg">Selling price</span><span class="sm">Price</span>',I('M4 4h8l8 8-8 8-8-8zM8 8h.01')],['checks','<span class="lg">The bills</span><span class="sm">Bills</span>',I('M6 3h12v18H6zM9 8h6M9 12h6M9 16h4')]];
 const GROUP={'extra-costs':'spending',materials:'checks',stage:'stages'};
 const sub=(a,on)=>`<div class="sub">${a.map(([h,t])=>`<a class="btn" href="#${h}" ${h===on?'aria-current="page"':''}>${t}</a>`).join('')}</div>`;
 const SPEND=[['spending','Payments'],['extra-costs','Extra costs']], BILL=[['checks','Things to check'],['materials','Materials and items']];
@@ -73,7 +73,8 @@ const drawing=()=>{
     return `<g opacity="${bs().includes(b)?1:.28}">`+part('s2',b,'#b9c2cd',ft+box(x-5,g,w+16,6))+part('s4',b,'#c9b8a2',wall)+part('s8',b,'#efe7da',wall)+part('s9',b,'#e39a1d',strip)+part('s3',b,'#98a4b3',fr)+part('s7',b,'#8fd0ee',win)+part('s5',b,'#d8432b',`M${x-12} ${top}L${x+22} ${top-32}H${x+w-16}L${x+w+18} ${top}z`)+part('s6',b,'#54c3a4',box(pipe,g-70,3,70)+box(pipe+19,g-70,3,70)+`M${pipe-3} ${g-70}v-24q14-9 28 0v24z`+box(pipe-1,g+10,24,16))+`<text x="${x+w/2}" y="346" fill="#111" text-anchor="middle" font-size="15" font-weight="700">Block ${b}: ${HOMES[b]} × ${KIND[b]}</text></g>`};
   return `<svg viewBox="0 0 640 358" role="img" aria-label="Drawing of the two blocks. Parts fill with colour as stages are finished."><path d="M0 296H640" stroke="#111" stroke-width="2"/><path d="M0 296H640V358H0z" fill="#cfd5d9"/>${bld('A',22,3,2,64)}${bld('B',296,4,3,70)}</svg>`};
 
-const missing=()=>MISSING.filter(m=>!D.issues['miss-'+m[0]]&&!Object.values(R.X).some(x=>x.k===m[0]));
+const COVER={land:'Land',legal:'Legal',permit:'Approval'};
+const missing=()=>MISSING.filter(m=>!(COVER[m[0]]&&!R.set.landOff&&R.land.cats[COVER[m[0]]])&&!D.issues['miss-'+m[0]]&&!Object.values(R.X).some(x=>x.k===m[0]));
 
 /* the board: one card per stage, split in two when the blocks are at different points */
 const cards=()=>WORK.flatMap(s=>{const g={};for(const b of bs())(g[R.S[s.id][b].state]??=[]).push(b);return Object.entries(g).map(([st,B])=>({s,st,B}))});
@@ -98,7 +99,7 @@ const V={
   <div class="pan glass"><div class="hd"><h2>What costs the most</h2><div class="key"><span>Not started</span><span class="doing">In progress</span><span class="done">Finished</span></div></div>${costBars()}</div>
   <div class="side">${gcard('Work done',pc(t.prog),`${nd} of ${nt} block stages finished`,gauge(t.prog,'ink'),goto('stages','Open the board'))}
   ${gcard('Money spent',M(t.spent),`${M(Math.max(0,t.exp-t.spent))} still to spend`,gauge(t.spent/t.exp,over?'over':'or'),goto('spending','Open spending'),t.spent?'hot':'')}
-  <div class="gc glass"><div class="hd"><h2>Sell each home for</h2>${goto('selling-price','Open selling price')}</div>${bs().map(b=>{const p=R.price(b);return `<div class="pr"><span>${KIND[b]}, Block ${b}<br><small>Break-even ${M(p.even)}</small></span><b class="x">${p.ok?big(M(p.ask||p.rec)):'–'}</b></div>`}).join('')}${missing().some(m=>m[0]==='land')?'<p class="m"><a href="#extra-costs">Add the land cost</a>. These are too low without it.</p>':''}</div></div></div>
+  <div class="gc glass"><div class="hd"><h2>Sell each home for</h2>${goto('selling-price','Open selling price')}</div>${bs().map(b=>{const p=R.price(b);return `<div class="pr"><span>${KIND[b]}, Block ${b}<br><small>Break-even ${M(p.even)}</small></span><b class="x">${p.ok?big(M(p.ask||p.rec)):'–'}</b></div>`}).join('')}${missing().some(m=>m[0]==='land')?'<p class="m"><a href="#land">Add the land cost</a>. These are too low without it.</p>':R.land.full&&!R.set.landOff?`<p class="m">Includes <a href="#land">${M(R.land.full)} for land and fees</a>.</p>`:''}</div></div></div>
   <section><div class="crd"><div class="head"><h2>${c.length?'On site now':up?'Ready to start':'Every stage is finished'}</h2><a class="btn" href="#stages">Open the board</a></div>${c.length||up?`<div class="board">${(c.length?c:[up]).map(card).join('')}</div>`:''}</div></section>
   <section><div class="crd"><h2>Stage by stage</h2><div class="rows">${STAGES.map(s=>{const r=rollS(s.id,bs()),st=s.do.length?stateOf(s.id):'';return `<a class="${st}" href="#stage-${s.id.slice(1)}"><h3>${s.n}</h3><div class="tb"><div style="width:${Math.max(r.plan,r.spent)/mx*100}%">${track(r.spent,r.plan,'')}</div></div><div class="r">${M(r.plan)}${r.spent?`<br><small>${[hid(s.id,'plan'),diff(r.spent,r.plan,st==='done'&&bs().every(b=>R.S[s.id][b].spent>0))].filter(Boolean).join('<br>')}</small>`:''}</div></a>`}).join('')}</div></div></section>
   <section class="duo st"><div class="crd"><h2>Latest payments</h2>${pays(Object.entries(D.spends).filter(([,x])=>mine(x)),'No payments yet. Add what you have already paid, starting with the largest amounts.',4)}</div><div class="crd dk"><h2>${open?'Check the bills':'The bills are checked'}</h2><b class="x" style="font-size:84px">${open}</b><p class="lead">${open?'things look wrong in the prices and quantities. Fixing them could change your total.':'points left. You have dealt with every one.'}</p><div><a class="btn" href="#checks">${open?'Check them':'See them'}</a></div></div></section>`},
@@ -131,13 +132,26 @@ const V={
  'selling-price'(){const P=Object.fromEntries(BL.map(b=>[b,R.price(b)])),B=bs(),miss=missing(),set=R.set,land=!miss.some(m=>m[0]==='land');
   const inp=(k,l,h,money)=>`<label>${l}<input id="set-${k}" data-set="${k}" ${money?'data-money':''} inputmode="decimal" autocomplete="off" value="${set[k]==null?'':money?num(set[k]):esc(set[k])}"><small>${h}</small></label>`;
   const home=b=>{const p=P[b];if(!p.ok)return `<div class="crd"><h2>${KIND[b]} home</h2><p class="over">Profit and selling costs must add up to less than 100%.</p></div>`;
-   const parts=[['c1','Building cost',p.cost-p.outside],['c2','Costs outside the bills',p.outside],['c3','Selling costs',p.sellCost],['c4','Your profit',p.recGain]],g=p.near&&p.near*(1-set.selling/100)-p.cost;
+   const parts=[['c1','Building cost',p.build-p.outside],...(p.ground?[['c5','Land and fees',p.ground]]:[]),['c2','Costs outside the bills',p.outside],['c3','Selling costs',p.sellCost],['c4','Your profit',p.recGain]],g=p.near&&p.near*(1-set.selling/100)-p.cost;
    const mk=p.near?p.rec>p.near?`<p class="note">This is ${M(p.rec-p.near)} above the similar home you entered. Selling at that price would leave you a ${g>=0?'profit':'loss'} of ${M(Math.abs(g))} per home.</p>`:`<p>This is ${p.near-p.rec<1?'the same as':M(p.near-p.rec)+' below'} the similar home you entered${p.near-p.rec<1?'':', so you may have room to ask for more'}.</p>`:'';
    return `<div class="crd"><h2>${KIND[b]} home in Block ${b}</h2><b class="x">${N(p.rec)}</b><div class="stk" aria-hidden="true">${parts.map(x=>`<i class="${x[0]}" style="width:${Math.max(0,x[2])/p.rec*100}%"></i>`).join('')}</div><div class="kv">${parts.map(x=>`<i class="${x[0]}"></i><span>${x[1]}</span><b>${M(x[2])}</b>`).join('')}</div><p>Break-even is <b>${N(p.even)}</b>. Below that you lose money.</p>${mk}${p.ask?`<p>At your price of ${N(p.ask)}, you ${p.askGain>=0?'make':'lose'} <b class="${p.askGain>=0?'good':'over'}">${M(Math.abs(p.askGain))}</b> per home.</p>`:''}</div>`};
   const pr=b=>P[b].ask||P[b].rec,rev=sum(B,b=>pr(b)*HOMES[b]),cost=sum(B,b=>P[b].cost*HOMES[b]),sell=rev*set.selling/100,pf=rev-sell-cost;
   return `<section class="pg"><h1>Sell each home for</h1><div class="homes">${B.map(home).join('')}</div>${miss.length?`<p class="lead">${land?'':'<b>The land is not included yet, so these prices are too low.</b> '}<a href="#extra-costs">Add the ${miss.length} missing ${miss.length===1?'cost':'costs'}</a></p>`:''}</section>
   <section><div class="crd"><h2>Change the numbers</h2><div class="fields">${inp('profit','Profit you want (%)','Share of the selling price')}${inp('selling','Selling costs (%)','Agent and marketing')}<label>Share joint costs by<select id="set-share" data-set="share"><option value="cost" ${set.share!=='home'?'selected':''}>Building cost of each block</option><option value="home" ${set.share==='home'?'selected':''}>Number of homes</option></select><small>For land and other joint costs</small></label></div><div class="fields">${B.map(b=>inp('near'+b,`Similar ${KIND[b]} nearby (₦)`,'What one sells for in the area',1)+inp('ask'+b,`Your ${KIND[b]} price (₦)`,'Leave empty to use ours',1)).join('')}</div></div></section>
-  ${B.every(b=>P[b].ok)?`<section><div class="crd dk"><h2>If you sell ${B.length>1?'all seven':'every home in Block '+B[0]}</h2><div class="figs">${fig(M(rev),'Total sales')}${fig(M(cost),'Expected final cost')}${fig(M(sell),'Selling costs')}${fig(M(Math.abs(pf)),pf>=0?'Your profit':'Your loss',pf>=0?'good':'over')}</div><p class="m">Uses your own price where you typed one, and the recommended price where you did not.</p></div></section>`:''}`},
+  ${B.every(b=>P[b].ok)?`<section><div class="crd dk"><h2>If you sell ${B.length>1?'all seven':'every home in Block '+B[0]}</h2><div class="figs">${fig(M(rev),'Total sales')}${fig(M(cost),R.land.full&&!set.landOff?'Building, land and fees':'Expected final cost')}${fig(M(sell),'Selling costs')}${fig(M(Math.abs(pf)),pf>=0?'Your profit':'Your loss',pf>=0?'good':'over')}</div><p class="m">Uses your own price where you typed one, and the recommended price where you did not.</p></div></section>`:''}`},
+ land(){const L=R.land,B=bs(),max=Math.max(...Object.values(L.cats).map(c=>c.full),1),imp=D.settings['land-import'],
+   a=L.all.filter(x=>!q||[x.name,x.cat,x.who,x.note].join(' ').toLowerCase().includes(q.toLowerCase())).sort((x,y)=>(y.date||'').localeCompare(x.date||'')||y.amount-x.amount),
+   twice=Object.values(R.X).filter(x=>COVER[x.k]&&L.cats[COVER[x.k]]);
+  const add=`<div class="act"><button class="p" data-land>Add a cost</button><button data-sheet>Import from Excel</button></div>`;
+  if(!L.all.length)return `<section class="pg"><div class="head"><h1>Land and fees</h1>${add}</div><p class="lead">Track what you spent before building started: the land, agent, legal work, approvals and drawings. It stays apart from the bills, and shows what each home really costs.</p><div class="crd"><p class="empty">Nothing here yet. Import your Budget and Expense Tracker, or add the costs one at a time.</p></div></section>`;
+  const home=b=>{const g=R.landHome(b),h=R.roll([b]).exp/HOMES[b],t=g+h;return `<div class="crd"><h2>One ${KIND[b]} home in Block ${b}</h2><b class="x">${N(t)}</b><div class="stk" aria-hidden="true"><i class="c5" style="width:${g/t*100}%"></i><i class="c1" style="flex:1"></i></div><div class="kv"><i class="c5"></i><span>Land and fees</span><b>${N(g)}</b><i class="c1"></i><span>Building, expected final cost</span><b>${N(h)}</b></div></div>`};
+  return `<section class="pg"><div class="head"><h1>${big(M(L.paid))} spent before building</h1>${add}</div><p class="lead">${L.left>.5?`${M(L.left)} of this is still to pay. `:''}This stays apart from the bills. It only joins them below, to show what one home costs you.</p>
+  ${twice.length?`<p class="note">You also have ${twice.map(x=>esc(x.name)).join(' and ')} in <a href="#extra-costs">Extra costs</a>. Remove it from one place, or it counts twice.</p>`:''}
+  <div class="homes">${B.map(home).join('')}</div></section>
+  <section class="duo"><div class="crd"><h2>Where it went</h2><div>${Object.entries(L.cats).sort((x,y)=>y[1].full-x[1].full).map(([k,c])=>`<div class="lc"><b>${esc(k)}</b><b>${M(c.paid)}</b><div style="width:${c.full/max*100}%">${track(c.paid,c.full,'')}</div><span class="m">${c.n} ${c.n===1?'entry':'entries'}${c.full-c.paid>.5?`, ${M(c.full-c.paid)} to pay`:''}</span></div>`).join('')}</div>${L.out?`<p class="m">${M(L.out)} is marked as not part of these homes.</p>`:''}</div>
+  <div class="crd"><h2>How it joins the home cost</h2><label>Share it between homes<select id="set-landShare" data-set="landShare"><option value="home">The same for every home</option><option value="cost" ${R.set.landShare==='cost'?'selected':''}>By building cost</option></select></label><label>Selling prices<select id="set-landOff" data-set="landOff"><option value="">Include land and fees</option><option value="1" ${R.set.landOff?'selected':''}>Leave them out</option></select><small>Your bills, stages and building total stay the same either way.</small></label></div></section>
+  ${imp?.diff?.length?`<section><div class="crd"><div class="head"><h2>Your sheet does not agree with itself</h2><button data-landok>These are fine</button></div><p>These items differ between the Expense Tracker and your budget tabs. The app uses the Expense Tracker.</p><table class="stack"><thead><tr><th>Item</th><th>Tab</th><th class="n">Paid in that tab</th><th class="n">Budget in that tab</th><th class="n">Paid in Expense Tracker</th></tr></thead><tbody>${imp.diff.map(x=>`<tr><td>${esc(x.name)}${x.note?`<br><small class="m">${esc(x.note)}</small>`:''}</td><td data-l="Tab">${esc(x.tab)}</td><td class="n" data-l="Paid there">${N(x.paid)}</td><td class="n" data-l="Budget there">${N(x.budget)}</td><td class="n" data-l="Tracker"><b>${N(x.tracker)}</b></td></tr>`).join('')}</tbody></table></div></section>`:''}
+  <section><div class="crd"><h2>Every cost</h2><label>Find a cost<input id="q" type="search" value="${esc(q)}" placeholder="Agent, approval or drawings"></label>${a.length?`<div>${a.map(x=>`<div class="pay"><div><b>${esc(x.name)}</b>${x.out?' <span class="chip">Not counted</span>':''}<br><span class="m">${esc([x.cat,day(x.date),x.who,x.note].filter(Boolean).join(' · '))}</span></div><div style="display:grid"><b class="x">${N(x.amount)}</b>${x.full-x.amount>.5?`<span class="m" style="text-align:right">${N(x.full-x.amount)} to pay</span>`:''}<button class="q" data-ledit="${esc(x.id)}" aria-label="Edit ${esc(x.name)}, ${N(x.amount)}">Edit</button></div></div>`).join('')}</div>`:'<p class="m">No cost matches that.</p>'}</div></section>`},
  materials(){return `<section class="pg">${sub(BILL,'materials')}<h1>Everything to buy</h1><p class="lead">Quantities come from the bills and your changes. Bags, bars and block counts are planning estimates, so confirm them before ordering. Cement for blockwork, plaster and screed is not included.</p><div class="crd"><label>Find any item in the bills<input id="q" type="search" value="${esc(q)}" placeholder="Try door, pump or paint"></label>${q.length>1?itemTable(BOQ):matTable(materials(R,STAGES.map(s=>s.id)))}</div></section>`}
 };
 const matTable=a=>{const B=bs();let g='';a=a.filter(m=>B.some(b=>m.q[b])).sort((x,y)=>x.g.localeCompare(y.g));return `<table class="stack"><thead><tr><th>Material</th>${B.map(b=>`<th class="n">Block ${b}</th>`).join('')}${B.length>1?'<th class="n">Total</th>':''}<th>In practice</th></tr></thead><tbody>${a.map(m=>{const t=sum(B,b=>m.q[b]),h=m.g!==g?`<tr class="sec"><td colspan="5">${g=m.g}</td></tr>`:'';return h+`<tr><td>${m.n}</td>${B.map(b=>`<td class="n" data-l="Block ${b}">${num(m.q[b])} ${U(m.u)}</td>`).join('')}${B.length>1?`<td class="n" data-l="Total"><b>${num(t)} ${U(m.u)}</b></td>`:''}<td data-l="In practice">${m.h?m.h(t):''}</td></tr>`}).join('')}</tbody></table>`};
@@ -199,6 +213,32 @@ $('extraForm').onsubmit=async e=>{e.preventDefault();const n=$('exName').value.t
   const x={name:n,amount:a,stage:$('exStage').value,block:$('exBlock').value,note:$('exNote').value.trim(),at:D.extras[xe.id]?.at||Date.now()};if(xe.k)x.k=xe.k;xe.id??=newId();
   if(await write('extras/'+xe.id,x)){$('extraDlg').close();toast(`${n} added to your plan.`)}else $('exErr').textContent='Not saved. Try again.'};
 $('exDel').onclick=async()=>{const id=xe.id,o={...D.extras[id]};if(await write('extras/'+id)){$('extraDlg').close();toast('Cost deleted.','Undo',()=>write('extras/'+id,o))}};
+let la={},shIn=null;
+const openLand=(o={})=>{la={id:o.id};$('laT').textContent=o.id?'Edit this cost':'Add a cost';$('laName').value=o.name||'';$('laAmount').value=o.id?num(o.amount):'';$('laBudget').value=o.budget>o.amount?num(o.budget):'';$('laCat').value=o.cat||'Land';$('laDate').value=o.id?o.date||'':today();$('laWho').value=o.who||'';$('laNote').value=o.note||'';$('laIn').checked=!o.out;$('laErr').textContent='';$('laDel').hidden=!o.id;$('landDlg').showModal();(o.id?$('laAmount'):$('laName')).focus()};
+$('landForm').onsubmit=async e=>{e.preventDefault();const name=$('laName').value.trim(),a=$('laAmount').value.trim()?parse($('laAmount').value):0,b=$('laBudget').value.trim()?parse($('laBudget').value):a;
+  if(!name||!(a>=0)||!(b>=0)||!(a||b)){$('laErr').textContent=!name?'Give this cost a name.':'Type the amount, for example 6,000,000 or 6m.';return}
+  const x={...D.land[la.id],name,amount:a,budget:Math.max(a,b),cat:$('laCat').value.trim()||'Other',date:$('laDate').value,who:$('laWho').value.trim(),note:$('laNote').value.trim(),at:D.land[la.id]?.at||Date.now()};if($('laIn').checked)delete x.out;else x.out=true;la.id??=newId();
+  if(await write('land/'+la.id,x)){$('landDlg').close();toast(`${name} saved.`)}else $('laErr').textContent='Not saved. Try again.'};
+$('laDel').onclick=async()=>{const id=la.id,o={...D.land[id]};if(await write('land/'+id)){$('landDlg').close();toast('Cost deleted.','Undo',()=>write('land/'+id,o))}};
+/* reading the Budget and Expense Tracker workbook. It is read in this browser; only the rows are saved. */
+const hash=s=>{let a=5381,b=52711;for(const c of s){const n=c.codePointAt(0);a=Math.imul(a,33)^n;b=Math.imul(b,31)+n|0}return (a>>>0).toString(36)+(b>>>0).toString(36)};
+const readSheet=wb=>{
+  const rows=n=>{const s=wb.SheetNames.find(x=>x.toLowerCase().includes(n));return s?XLSX.utils.sheet_to_json(wb.Sheets[s],{defval:'',raw:true}).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k.trim().toLowerCase(),v]))):null};
+  const T=v=>String(v??'').trim().slice(0,600),A=v=>typeof v==='number'?Math.max(0,v):Math.max(0,parse(v)||0),
+    date=v=>{if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);return d?[d.y,d.m,d.d].map(x=>String(x).padStart(2,'0')).join('-'):''}return T(v).match(/^\d{4}-\d\d-\d\d/)?.[0]||''},key=s=>T(s).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20);
+  const main=rows('expense tracker');if(!main)return null;const out=[],seen={},tot={};
+  main.forEach((r,i)=>{const name=T(r.item),amount=A(r['amount paid']),budget=Math.max(amount,A(r['estimated budget']));if(!name||!(amount||budget))return;
+    const d=date(r.date),k=hash(d+'|'+name.toLowerCase()),n=seen[k]=(seen[k]||0)+1;tot[key(name)]=(tot[key(name)]||0)+amount;
+    out.push(['x'+k+(n>1?'-'+n:''),{name,amount,budget,cat:T(r.category)||'Other',date:d,who:T(r['owner/vendor']),note:T(r.notes),phase:T(r.phase),at:Date.now()+i}])});
+  const diff=[['phase 1 budget','Phase 1 Budget'],['approval budget','Approval Budget']].flatMap(([s,tab])=>(rows(s)||[]).filter(r=>T(r.item)).map(r=>({name:T(r.item),tab,paid:A(r['amount paid']),budget:A(r['estimated budget']),note:T(r.notes),tracker:tot[key(r.item)]||0})).filter(x=>Math.abs(x.paid-x.tracker)>.5));
+  return {out,diff}};
+const openSheet=async f=>{let r;try{if(f.size>8e6)throw 0;toast('Reading your sheet…');await loadX();r=readSheet(XLSX.read(await f.arrayBuffer()))}catch{toast('That file could not be read. Save it as .xlsx and try again.');return}
+  if(!r?.out.length){toast('No “Expense Tracker” tab with payments was found in that file.');return}
+  const fresh=r.out.filter(([id])=>!D.land[id]),had=r.out.length-fresh.length;shIn={...r,fresh};$('toast').hidden=true;
+  $('shBody').innerHTML=`<p><b>${fresh.length} ${fresh.length===1?'cost':'costs'}, ${N(sum(fresh,x=>x[1].amount))} paid</b>, from your Expense Tracker tab.${had?` ${had} already here will be left as they are.`:''}</p>${fresh.length?`<div class="shl">${fresh.map(([,x])=>`<div class="pay"><div><b>${esc(x.name)}</b><br><span class="m">${esc([x.cat,day(x.date)].join(' · '))}</span></div><b>${N(x.amount)}</b></div>`).join('')}</div>`:''}<p class="m">Your Phase 1 Budget and Approval Budget tabs repeat these items, so they are compared, not added again.${r.diff.length?` ${r.diff.length} ${r.diff.length===1?'item differs':'items differ'}, and will be listed on the page.`:''}</p>`;
+  $('shGo').disabled=!fresh.length;$('sheetDlg').showModal()};
+$('sheetForm').onsubmit=async e=>{e.preventDefault();$('shGo').disabled=true;const n=shIn.fresh.length;
+  if(await writeAll([...shIn.fresh.map(([id,x])=>['land/'+id,x]),['settings/land-import',{at:Date.now(),diff:shIn.diff}]])){$('sheetDlg').close();toast(`${n} ${n===1?'cost':'costs'} added.`)}else $('shGo').disabled=false};
 $('priceForm').onsubmit=async e=>{e.preventDefault();const i=ITEM[pr],B=bs(),v={};
   for(const b of B){v[b]={q:parse($('prQ'+b).value),r:parse($('prR'+b).value)};if(!(v[b].q>=0&&v[b].r>=0)){$('prErr').textContent='Use numbers only, for example 2,800.';return}}
   let ok=true;const l=R.L[pr],jobs=[];for(const b of B){const o={...D.prices[pr+'-'+b]};if(v[b].q!==l[b].q)o.q=v[b].q;if(v[b].r!==l[b].r)o.r=v[b].r;if(Object.keys(o).length)jobs.push([pr+'-'+b,o]);
@@ -207,7 +247,7 @@ $('priceForm').onsubmit=async e=>{e.preventDefault();const i=ITEM[pr],B=bs(),v={
   if(ok){$('priceDlg').close();toast('Plan updated.')}else $('prErr').textContent='Not everything was saved. Try again.'};
 $('prReset').onclick=async()=>{for(const b of bs())if(D.prices[pr+'-'+b])await write('prices/'+pr+'-'+b);$('priceDlg').close();toast('Your typed changes to this item were removed.')};
 $('spendForm').oninput=e=>{if(e.target.id==='spStage')fillItems();if(e.target.id==='spDate')dateTouched=true;preview()};
-for(const i of ['spAmount','exAmount'])$(i).onblur=e=>{const n=parse(e.target.value);if(n>=0)e.target.value=num(n)};
+for(const i of ['spAmount','exAmount','laAmount','laBudget'])$(i).onblur=e=>{const n=parse(e.target.value);if(n>=0)e.target.value=num(n)};
 
 /* spreadsheet */
 const loadX=()=>window.XLSX?Promise.resolve():new Promise((y,n)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=y;s.onerror=n;document.head.append(s)});
@@ -215,6 +255,7 @@ const book=()=>{const W=XLSX.utils.book_new(),add=(n,r,w)=>{const s=XLSX.utils.a
   add('Stages',[['Stage','Block','Bill','Plan now','Spent','Spent minus bill','Expected final cost','Status'],...STAGES.flatMap(s=>BL.map(b=>{const v=R.S[s.id][b];return [s.n,b,r(v.bill),r(v.plan),r(v.spent),r(v.spent-v.bill),r(v.exp),SN[v.state]]}))],[34,7,16,16,16,18,20,13]);
   add('Spending',[['Date','Stage','Block','For','Paid to','Note','Amount'],...Object.values(D.spends).sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(x=>[x.date,(STAGE[x.stage]||STAGE.s11).n,x.block,itemName(x),x.who,x.note,x.amount])],[12,30,8,44,24,30,16]);
   add('Extra costs',[['Cost','Stage','Block','Expected','Spent','Note'],...Object.values(R.X).map(x=>[x.name,STAGE[x.stage].n,x.block,x.amount,r(x.spent.A+x.spent.B),x.note])],[34,30,8,16,16,30]);
+  add('Land and fees',[['Date','Category','Cost','Paid','Still to pay','Paid to','Note','Counted'],...R.land.all.map(x=>[x.date,x.cat,x.name,x.amount,x.full-x.amount,x.who,x.note,x.out?'No':'Yes'])],[12,14,44,16,16,22,44,9]);
   add('Bill items',[['Section','Item','Block','Quantity','Unit','Price each','Bill amount','Plan now','Spent'],...BOQ.flatMap(i=>BL.map(b=>{const l=R.L[i.id][b];return [SECTIONS[i.e],i.n,b,l.q,U(i.u),l.r,l.bill,r(l.plan),r(R.isp[i.id]?.[b]||0)]}))],[28,54,7,11,8,14,16,16,16]);
   add('Selling price',[['Home','Cost per home','Break-even','Recommended','Profit per home','Your price'],...BL.map(b=>{const p=R.price(b);return [KIND[b]+' (Block '+b+')',r(p.cost),r(p.even),p.ok?p.rec:'',p.ok?r(p.recGain):'',p.ask||'']})],[20,18,18,18,18,18]);
   return XLSX.write(W,{type:'array',bookType:'xlsx'})};
@@ -227,7 +268,7 @@ const exportX=()=>offer(async()=>{await loadX();await save(`build-tracker-${toda
 const backup=()=>offer(()=>save(`build-tracker-backup-${today()}.json`,JSON.stringify({app:'seven-homes',v:1,data:D}),'application/json'),'Backup saved.');
 const isO=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const restoreFile=async f=>{let d;try{d=JSON.parse(await f.text());if(d.app!=='seven-homes'||!isO(d.data))throw 0}catch{toast('That is not a backup from this app.');return}
-  const jobs=[];for(const c of COLS)if(isO(d.data[c]))for(const [id,x] of Object.entries(d.data[c])){if(!/^[\w-]{1,80}$/.test(id)||!isO(x))continue;if((c==='spends'||c==='extras')&&!(typeof x.amount==='number'&&x.amount>0&&['A','B','both'].includes(x.block)))continue;jobs.push([c+'/'+id,x])}
+  const jobs=[];for(const c of COLS)if(isO(d.data[c]))for(const [id,x] of Object.entries(d.data[c])){if(!/^[\w-]{1,80}$/.test(id)||!isO(x))continue;if(c==='land'&&!(x.amount>=0&&x.budget>=0))continue;if((c==='spends'||c==='extras')&&!(typeof x.amount==='number'&&x.amount>0&&['A','B','both'].includes(x.block)))continue;jobs.push([c+'/'+id,x])}
   if(!jobs.length){toast('That backup has no entries in it.');return}
   toast(`Restoring ${jobs.length} entries…`);if(await writeAll(jobs))toast(`${jobs.length} entries restored.`)};
 
@@ -241,6 +282,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.edit&&D.spends[d.edit])openSpend({...D.spends[d.edit],id:d.edit});
   else if('extra' in d)openExtra({stage:d.extra});
   else if(d.xedit&&D.extras[d.xedit])openExtra({...D.extras[d.xedit],id:d.xedit});
+  else if('land' in d)openLand();
+  else if('sheet' in d)$('xls').click();
+  else if('landok' in d)write('settings/land-import');
+  else if(d.ledit&&D.land[d.ledit])openLand({...D.land[d.ledit],id:d.ledit});
   else if(d.miss){const m=MISSING.find(x=>x[0]===d.miss);openExtra({name:m[1],k:m[0]})}
   else if(d.price)openPrice(d.price);
   else if(d.tick){const [id,,b]=d.tick.split('-');if(!D.ticks[d.tick]&&D.ticks[`${id}-start-${b}`]?.v==='todo')write(`ticks/${id}-start-${b}`,{v:'doing',at:Date.now()});write('ticks/'+d.tick,D.ticks[d.tick]?null:{at:Date.now()})}
@@ -248,6 +293,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(d.look){look=d.look;Scene.look(look);document.body.dataset.look=look;for(const x of document.querySelectorAll('[data-look]'))x.setAttribute('aria-pressed',x.dataset.look===look)}
   else if(d.turn)Scene.turn(d.turn*Math.PI/6);
   else if('export' in d)exportX();else if('backup' in d)backup();else if('restore' in d)$('file').click();else if('out' in d)signOut();else if(d.bring)bring(d.bring==='yes')});
+$('xls').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openSheet(f)};
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restoreFile(f)};
 for(const i of ['spendDlg','extraDlg','priceDlg'])$(i).addEventListener('click',e=>{if(e.target===$(i)&&i==='priceDlg')$(i).close()});
 document.addEventListener('mouseover',e=>{const a=e.target.closest?.('[data-hov]');if(Scene.ok()&&a&&a!==e.relatedTarget?.closest?.('[data-hov]'))Scene.hover(a.dataset.hov)});
@@ -259,7 +305,7 @@ document.addEventListener('drop',e=>{const c=drag&&e.target.closest?.('[data-col
 document.addEventListener('dragend',()=>{drag=null;unhit();document.querySelector('.drag')?.classList.remove('drag')});
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}});
 document.addEventListener('change',e=>{const k=e.target.dataset?.set;if(!k)return;const s={...D.settings.main},t=e.target;
-  if(k==='share')s.share=t.value;else if(!t.value.trim()&&t.dataset.money!=null)delete s[k];else{const n=parse(t.value.replace('%',''));if(!(n>=0)||(t.dataset.money==null&&n>=100)){toast(t.dataset.money!=null?'Type a price, for example 150m.':'Type a percentage from 0 to 99.');return}s[k]=n;t.value=num(n)}
+  if(k==='share'||k==='landShare')s[k]=t.value;else if(k==='landOff')s.landOff=!!t.value;else if(!t.value.trim()&&t.dataset.money!=null)delete s[k];else{const n=parse(t.value.replace('%',''));if(!(n>=0)||(t.dataset.money==null&&n>=100)){toast(t.dataset.money!=null?'Type a price, for example 150m.':'Type a percentage from 0 to 99.');return}s[k]=n;t.value=num(n)}
   write('settings/main',s)});
 addEventListener('hashchange',()=>{q='';document.activeElement?.blur();if(look!=='today'){document.body.dataset.look=look='today';Scene.ok()&&Scene.look(look)}smooth(()=>{enter();render();scrollTo(0,0);count()})});
 // Names and amounts for the chart bars.

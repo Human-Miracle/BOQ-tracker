@@ -10,6 +10,7 @@ seven homes: three 4-bed (Block A) and four 5-bed (Block B).
 - **Spending:** records payments and shows how far over or under budget you are
 - **Extra costs:** adds costs the bills leave out, such as land, kitchens and fencing
 - **Checks:** lists possible errors in the bills, with corrections you can apply or undo
+- **Land and fees:** money spent before building, kept apart from the bills, with an Excel import and the full cost of one home
 - **Selling price:** break-even price, recommended price and profit per home
 - **Export:** downloads everything as a spreadsheet
 

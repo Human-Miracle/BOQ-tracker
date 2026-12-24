@@ -61,13 +61,23 @@ function calc(D){
     o.prog=sum(w,v=>v.bill)?sum(w,v=>v.bill*v.prog)/sum(w,v=>v.bill):0;
     o.done=c.every(v=>v.done); o.ticks=sum(c,v=>v.ticks); return o;
   };
+  // Each home carries the same share of the land, unless it is shared by building cost.
+  const land=landCosts(D), lw=set.landShare==='cost'?ratio(billTot.A,billTot.B):ratio(HOMES.A,HOMES.B);
+  const landHome=b=>land.full*lw[b]/HOMES[b];
   const price=b=>{
-    const cost=roll([b]).exp/HOMES[b], p=set.profit/100, s=set.selling/100, ok=p+s<1&&p>=0&&s>=0;
+    const build=roll([b]).exp/HOMES[b], ground=set.landOff?0:landHome(b), cost=build+ground, p=set.profit/100, s=set.selling/100, ok=p+s<1&&p>=0&&s>=0;
     const even=s<1?cost/(1-s):NaN, rec=ok?near(cost/(1-p-s),5e5):NaN, ask=set['ask'+b]||null;
     const gain=x=>x*(1-s)-cost;
-    return {cost,even,rec,ok,ask,near:set['near'+b]||null,recGain:gain(rec),askGain:ask?gain(ask):null,outside:S.s11[b].exp/HOMES[b],sellCost:rec*s};
+    return {cost,build,ground,even,rec,ok,ask,near:set['near'+b]||null,recGain:gain(rec),askGain:ask?gain(ask):null,outside:S.s11[b].exp/HOMES[b],sellCost:rec*s};
   };
-  return {set,L,S,X,isp,roll,price,billTot,shared};
+  return {set,L,S,X,isp,roll,price,land,landHome,billTot,shared};
+}
+// Money spent before building starts: land, agent, legal, approvals, drawings.
+// It is kept apart from the bills, and only joins them in the cost of one home.
+function landCosts(D){
+  const all=Object.entries(D.land||{}).map(([id,x])=>({...x,id,full:Math.max(x.amount,x.budget||0)})),on=all.filter(x=>!x.out),cats={};
+  for(const x of on){const c=cats[x.cat||'Other']??={paid:0,full:0,n:0};c.paid+=x.amount;c.full+=x.full;c.n++}
+  return {all,on,cats,paid:sum(on,x=>x.amount),full:sum(on,x=>x.full),left:sum(on,x=>x.full-x.amount),out:sum(all.filter(x=>x.out),x=>x.amount)};
 }
 const effect=(i,D)=>{const a={...D,issues:{...D.issues,[i.id]:{state:'accepted'}}},b={...D,issues:{...D.issues,[i.id]:{}}};return calc(a).roll(BL).plan-calc(b).roll(BL).plan};
 // The saved records that put one stage of one block into a state.
