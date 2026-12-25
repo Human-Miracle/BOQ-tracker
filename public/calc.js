@@ -16,6 +16,7 @@ function calc(D){
     return {q:nq,r:nr,bill:a,plan:changed?nq*nr:a,changed};
   };
   const L={}; for(const it of BOQ) L[it.id]={A:line(it,'A'),B:line(it,'B')};
+  const C=costs(D,L), CO=D.costs||{};
   const billTot={A:sum(BOQ,i=>i.A[2]),B:sum(BOQ,i=>i.B[2])};
   const ratio=(a,b)=>a+b>0?{A:a/(a+b),B:b/(a+b)}:null;
   const shared=set.share==='home'?ratio(HOMES.A,HOMES.B):ratio(billTot.A,billTot.B);
@@ -24,13 +25,18 @@ function calc(D){
     S[s.id]={}; for(const b of BL) S[s.id][b]={bill:sum(itemsOf[s.id],i=>i[b][2]),plan:sum(itemsOf[s.id],i=>L[i.id][b].plan),spent:0,over:0};
   }
   const sw=Object.fromEntries(STAGES.map(s=>[s.id,ratio(S[s.id].A.bill,S[s.id].B.bill)||shared]));
+  // An approved breakdown replaces the bill as that stage's plan. The bill itself never changes.
+  for(const s of STAGES){const ok=CO['ok-'+s.id];if(C[s.id]&&ok&&!ok.keep)for(const b of BL)S[s.id][b].plan=ok[b]}
+  // The bills price a borehole in each block. It stays there until Site setup is approved with its own.
+  const bore=!!(CO['ok-s1']&&!CO['ok-s1'].keep&&CO['ok-s1'].bore), s6ok=CO['ok-s6']&&!CO['ok-s6'].keep;
+  for(const b of BL){if(bore&&!s6ok)S.s6[b].plan-=L[BORE][b].plan;if(!bore&&s6ok)S.s6[b].plan+=L[BORE][b].plan}
   const X={};
   for(const [id,x] of Object.entries(D.extras)){
     const st=STAGE[x.stage]?x.stage:'s11', w=x.block==='both'?sw[st]:{A:+(x.block==='A'),B:+(x.block==='B')};
     X[id]={...x,id,stage:st,w,plan:{A:x.amount*w.A,B:x.amount*w.B},spent:{A:0,B:0}};
     for(const b of BL) S[st][b].plan+=X[id].plan[b];
   }
-  const isp={};
+  const isp={}, csp={};
   for(const x of Object.values(D.spends)){
     const st=STAGE[x.stage]?x.stage:'s11';
     const it=x.item&&L[x.item], ex=x.item?.startsWith('x:')&&X[x.item.slice(2)];
@@ -39,13 +45,15 @@ function calc(D){
       const a=x.amount*w[b]; S[st][b].spent+=a;
       if(it){isp[x.item]??={A:0,B:0};isp[x.item][b]+=a}
       else if(ex) ex.spent[b]+=a;
+      else if(x.item?.startsWith('c:')){const k=st+':'+x.item.slice(2);csp[k]??={A:0,B:0};csp[k][b]+=a}
     }
   }
   const EPS=.5;
-  for(const [id,v] of Object.entries(isp)) for(const b of BL){const o=v[b]-L[id][b].plan;if(o>EPS)S[stageOf[ITEM[id].e]][b].over+=o}
+  for(const [id,v] of Object.entries(isp)) if(!C[stageOf[ITEM[id].e]]?.ok) for(const b of BL){const o=v[b]-L[id][b].plan;if(o>EPS)S[stageOf[ITEM[id].e]][b].over+=o}
   for(const x of Object.values(X)) for(const b of BL){const o=x.spent[b]-x.plan[b];if(o>EPS)S[x.stage][b].over+=o}
+  for(const [k,v] of Object.entries(csp)){const [st,id]=k.split(':'),l=C[st]?.ok&&C[st].lines.find(l=>l.id===id);if(l)for(const b of BL){const o=v[b]-l.a[b];if(o>EPS)S[st][b].over+=o}}
   for(const s of STAGES) for(const b of BL){
-    const v=S[s.id][b], steps=[...s.do,...s.ck];
+    const v=S[s.id][b], steps=[...s.do,...s.ck,...boxes(C,s.id,b).map(l=>['c_'+l.id])];v.steps=steps.length;
     v.done=!!D.ticks[`${s.id}-done-${b}`];
     v.ticks=steps.filter(p=>D.ticks[`${s.id}-${p[0]}-${b}`]).length;
     // An explicit move wins. Without one, any tick or payment means work has begun.
@@ -59,7 +67,7 @@ function calc(D){
     const c=ids.flatMap(i=>bs.map(b=>S[i][b])), w=ids.filter(i=>STAGE[i].do.length).flatMap(i=>bs.map(b=>S[i][b]));
     const o={}; for(const k of ['bill','plan','spent','exp']) o[k]=sum(c,v=>v[k]);
     o.prog=sum(w,v=>v.bill)?sum(w,v=>v.bill*v.prog)/sum(w,v=>v.bill):0;
-    o.done=c.every(v=>v.done); o.ticks=sum(c,v=>v.ticks); return o;
+    o.done=c.every(v=>v.done); o.ticks=sum(c,v=>v.ticks);o.steps=sum(c,v=>v.steps); return o;
   };
   // Each home carries the same share of the land, unless it is shared by building cost.
   const land=landCosts(D), lw=set.landShare==='cost'?ratio(billTot.A,billTot.B):ratio(HOMES.A,HOMES.B);
@@ -70,7 +78,47 @@ function calc(D){
     const gain=x=>x*(1-s)-cost;
     return {cost,build,ground,even,rec,ok,ask,near:set['near'+b]||null,recGain:gain(rec),askGain:ask?gain(ask):null,outside:S.s11[b].exp/HOMES[b],sellCost:rec*s};
   };
-  return {set,L,S,X,isp,roll,price,land,landHome,billTot,shared};
+  return {set,L,S,X,C,csp,isp,roll,price,land,landHome,billTot,shared};
+}
+// What each stage should cost at current prices: the bill's quantities turned into materials and labour.
+// D.costs holds the changes people make: p-<price>, l-<stage>-<line>, c-<own line>, ok-<stage>, fence.
+const EACH=new Set(['bag','bar','block','length','nr','bucket','m2','point','m']);
+const boxes=(C,s,b)=>STAGE[s].do.length&&C[s]?C[s].lines.filter(l=>l.q[b]>0||l.todo&&(l.b==='both'||l.b===b)):[];
+function costs(D,L){
+  const O=D.costs||{}, out={}, mk=(D.settings.main||{}).via==='contractor'?MARKUP:0;
+  const price=k=>O['p-'+k]?.r??PX[k][2];
+  for(const s of STAGES){
+    if(!itemsOf[s.id].length||s.id==='s10')continue;
+    const M=new Map, add=(id,b,q,o)=>{M.has(id)||M.set(id,{id,q:{A:0,B:0},...o()});M.get(id).q[b]+=q};
+    const mat=(k,b,q,n)=>add(k,b,q,()=>{const [t,u,r,lo,hi,src,note]=PX[k];return {n:n||t,u,r:price(k),r0:r,lo,hi,src,note,px:k,g:FIT.has(k)?'s':'m'}});
+    const lab=(k,b,q)=>add('l_'+k,b,q,()=>({n:LAB[k][0],u:LAB[k][1],r:LAB[k][2],r0:LAB[k][2],src:'labour/',g:'l'}));
+    if(s.id==='s1'){for(const [k,q] of SITE(O.fence?.m??FENCE))for(const b of BL)k.startsWith('l_')?lab(k.slice(2),b,q/2):mat(k,b,q/2,SITEN[k])}
+    else for(const i of itemsOf[s.id]){const [j,f]=MAP[i.id];if(j==='-')continue;
+      for(const b of BL){const l=L[i.id][b];
+        if(j[0]==='='){if(l.plan)add('k_'+j.slice(1),b,l.plan,()=>({n:KEPT[j.slice(1)],u:'sum',r:1,r0:1,g:'k'}));continue}
+        if(!l.q)continue;
+        for(const [k,q] of Object.entries(JOB[j][0]))mat(k,b,l.q*f*q);
+        for(const [k,q] of Object.entries(JOB[j][1]))lab(k,b,l.q*f*q)}}
+    const one=s.id==='s1', up=(x,u,g)=>g==='l'?Math.round(x*100)/100:u==='t'?near(x,.5):u==='kg'?Math.ceil(x):EACH.has(u)?Math.ceil(x-1e-6):x;
+    let lines=[...M.values()].map(l=>{
+      if(one){const t=up(l.q.A+l.q.B,l.u,l.g);l.q={A:t/2,B:t/2}}else for(const b of BL)l.q[b]=up(l.q[b],l.u,l.g);
+      l.q0={...l.q};const o=O[`l-${s.id}-${l.id}`];if(o){for(const b of BL)if(o[b]!=null)l.q[b]=o[b];if(o.r!=null)l.r=o.r;l.off=!!o.off;l.changed=o.r!=null||BL.some(b=>o[b]!=null)}
+      l.one=one;return l});
+    const off=lines.filter(l=>l.off);lines=lines.filter(l=>!l.off&&(l.q.A>0||l.q.B>0||l.changed));
+    for(const [id,c] of Object.entries(O).filter(([k,c])=>k.startsWith('c-')&&c.stage===s.id).sort((a,b)=>(a[1].at||0)-(b[1].at||0)))
+      lines.push({id:'x'+id.slice(2),own:id,n:c.name,u:c.u||'nr',q:{A:c.A||0,B:c.B||0},r:c.r||0,g:'c',b:c.b||'both',todo:!((c.A||c.B)&&c.r)});
+    for(const l of lines)l.a={A:l.q.A*l.r,B:l.q.B*l.r};
+    out[s.id]=total(s.id,lines,off);
+  }
+  const rest={};for(const b of BL)rest[b]=sum(Object.values(out),c=>c.tot[b])*SURPRISE;
+  const l10=[{id:'surprise',n:'Money kept for surprises',u:'sum',r:1,q:rest,a:{...rest},g:'k',fixed:true,note:'5% of the other stages'}];
+  out.s10=total('s10',l10,[]);
+  function total(id,lines,off){
+    const fee={},tot={};for(const b of BL){fee[b]=id==='s10'?0:sum(lines.filter(l=>'mls'.includes(l.g)),l=>l.a[b])*mk;tot[b]=Math.round(sum(lines,l=>l.a[b])+fee[b])}
+    const d=O['ok-'+id],ok=d&&!d.keep?d:null;
+    return {lines,off,fee,tot,ok,keep:!!d?.keep&&BL.every(b=>Math.abs(d[b]-tot[b])<1),stale:!!ok&&BL.some(b=>Math.abs(ok[b]-tot[b])>1),bore:id==='s1'&&lines.some(l=>l.id==='bdrill')};
+  }
+  return out;
 }
 // Money spent before building starts: land, agent, legal, approvals, drawings.
 // It is kept apart from the bills, and only joins them in the cost of one home.

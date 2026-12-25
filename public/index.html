@@ -128,6 +128,14 @@ input[type=range]{appearance:none;-webkit-appearance:none;min-height:44px;height
 
 body:not(.on) .top .nav,body:not(.on) .top .rt,body:not(.on) footer{display:none}
 .lock{min-height:calc(100svh - 76px)!important;grid-template:"t" 1fr/minmax(0,1fr)!important}.lk{grid-area:t;align-self:center;justify-self:start;width:min(430px,100%)}.gate{padding:clamp(22px,3vw,34px);display:grid;gap:16px}.gate h1{font-size:clamp(32px,3.4vw,44px)}.gate ol{margin:0;padding-left:20px;display:grid;gap:8px}.gate .p{min-height:50px}.gate .act{justify-content:space-between;margin-inline:-8px}
+#finDlg{height:fit-content}#finDlg ul{margin:0;padding-left:20px}.cost{gap:18px}.cv{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:10px clamp(24px,5vw,72px)}.cv>div{display:grid;gap:2px}.cv .x{font-size:clamp(28px,3.4vw,48px);letter-spacing:-.04em;line-height:1.1}.cv .x i{font-style:normal;font-size:.62em}
+.cg h3{display:flex;justify-content:space-between;gap:16px;font-size:17px;font-weight:600;padding:12px 0 10px}.cg.tot{border-top:2px solid var(--ink)}.cg.tot h3{font-size:20px}
+.cl{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px 16px;align-items:center;padding-block:10px;border-top:1px solid var(--line)}.cl .nm{display:grid;gap:1px;font-size:15px;line-height:1.4}.cl .nm b,.cl .am b{font-weight:500}.cl .am{text-align:right;font-size:16px;font-variant-numeric:tabular-nums}.cl .ed{display:flex}.cl .ed .q{padding-inline:10px}.cl .nm a{text-decoration:underline}
+.bxs{display:flex;gap:6px}.bxs:empty{display:none}.bx{width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;display:grid;place-items:center;font-size:15px;font-weight:600;background:#fff;box-shadow:inset 0 0 0 1.5px #15181b40}.bx[aria-checked=true]{background:var(--ink);color:#fff;box-shadow:none}.cl.ok .nm b{text-decoration:line-through;color:var(--mute)}
+.fnc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.fnc label{font-weight:500}.fnc input{width:110px}.fnc .m{flex:1 1 260px}.pg1{display:grid;gap:8px}
+.pcr{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,.8fr)) minmax(270px,auto);gap:10px 18px;align-items:center;padding-block:16px;border-top:1px solid var(--line)}.pcr:first-child{border:0}.pcr>a{text-decoration:none;display:grid}.pcr>div:not(.act){display:grid}.pcr h3{font-size:18px;font-weight:500}.pcr .act{justify-content:flex-end}
+@media(max-width:1100px){.pcr{grid-template-columns:repeat(3,minmax(0,1fr))}.pcr>a,.pcr .act{grid-column:1/-1;justify-content:start}}
+@media(max-width:700px){.cv{grid-template-columns:1fr 1fr;justify-content:stretch}.cl{grid-template-columns:auto minmax(0,1fr) auto}.cl .ed{grid-column:2/-1;margin-left:-10px;margin-top:-6px}.cl .am{align-self:start;padding-top:2px;font-size:15px}.bxs{flex-direction:column;align-self:start}}
 dialog.gd{height:auto;margin:auto;width:min(440px,calc(100vw - 28px));max-width:none;border-radius:30px}dialog.gd form{min-height:0}
 #bring{margin:0 var(--g) 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}#bring p{max-width:46em}
 
@@ -186,6 +194,15 @@ dialog{width:100vw;max-width:none;height:auto;max-height:94dvh;margin:auto 0 0;b
 <div class="act"><button class="p">Save</button><button type="button" class="danger" id="laDel">Delete</button></div></form></dialog>
 
 <dialog id="sheetDlg" aria-labelledby="shT"><form id="sheetForm"><div class="head"><h2 id="shT">Import these costs?</h2><button type="button" class="q" data-close>Close</button></div><div id="shBody" style="display:grid;gap:16px"></div><div class="act"><button class="p" id="shGo">Import</button><button type="button" data-close>Cancel</button></div></form></dialog>
+
+<dialog id="costDlg" aria-labelledby="coT"><form id="costForm" novalidate>
+<div class="head"><h2 id="coT">Change this line</h2><button type="button" class="q" data-close>Close</button></div><p id="coSub"></p>
+<label id="coNameL"><span>What is it?</span><input id="coName" maxlength="120" placeholder="Gravel for the driveway"></label>
+<div class="fields"><label id="coQAl"><span>Block A quantity</span><input id="coQA" inputmode="decimal"></label><label id="coQBl"><span>Block B quantity</span><input id="coQB" inputmode="decimal"></label><label id="coRl"><span>Price each (₦)</span><input id="coR" inputmode="decimal"></label><label id="coUnitL"><span>Unit, if it has one</span><input id="coUnit" maxlength="20" placeholder="bag, trip, day"></label></div>
+<label class="ch" id="coAllL"><input type="checkbox" id="coAll"><span>Use this price in every stage</span></label><p class="err" id="coErr" role="alert"></p>
+<div class="act"><button class="p">Save</button><button type="button" id="coReset">Use the suggested figures</button><button type="button" class="danger" id="coDel">Remove this line</button></div></form></dialog>
+
+<dialog id="finDlg" class="gd" aria-labelledby="fiT"><form id="finForm"><h2 id="fiT"></h2><div id="fiB" style="display:grid;gap:12px"></div><div class="act"><button class="p">Tick them all and finish</button><button type="button" data-close>Go back</button></div></form></dialog>
 
 <dialog id="priceDlg" aria-labelledby="prT"><form id="priceForm" novalidate>
 <div class="head"><h2 id="prT">Change quantity or price</h2><button type="button" class="q" data-close>Close</button></div><p id="prSub"></p>

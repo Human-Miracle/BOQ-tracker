@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { guard, json, mode, mustUser, Refuse, tx } from '../server/core.mjs';
 
-const js = readFileSync(new URL('../server/boq.js', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../server/content.js', import.meta.url), 'utf8');
+const js = ['boq', 'content', 'costs'].map(f => readFileSync(new URL(`../server/${f}.js`, import.meta.url), 'utf8')).join('\n');
 
 export const GET = guard(async request => {
   const m = mode().mode;

@@ -1,5 +1,5 @@
-const fs=require('fs'),vm=require('vm');const c=vm.createContext({console});
-vm.runInContext(['server/boq.js','server/content.js','public/calc.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
+const fs=require('fs'),vm=require('vm');const c=vm.createContext({console,process});
+vm.runInContext(['server/boq.js','server/content.js','server/costs.js','public/calc.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n')+`
 const E=()=>({spends:{},extras:{},prices:{},ticks:{},issues:{},settings:{}});
 let ok=0;const eq=(n,a,b)=>{if(Math.abs(a-b)>.01)throw Error(n+': '+a+' != '+b);ok++};
 let D=E(),R=calc(D);
@@ -22,5 +22,18 @@ D=E();D.land={a:{amount:60e6,budget:60e6,cat:'Land'},b:{amount:1e6,budget:4e6,ca
 eq('land paid',R.land.paid,61e6);eq('land left',R.land.left,3e6);eq('land full',R.land.full,64e6);eq('land not counted',R.land.out,9e6);eq('land leaves the bills alone',R.roll(BL).exp,766605704);
 eq('land per home',R.landHome('A'),64e6/7);eq('same for both',R.landHome('B'),64e6/7);eq('in home cost',R.price('A').cost,271041739/3+64e6/7);
 D.settings={main:{landShare:'cost'}};R=calc(D);eq('land all shared out',R.landHome('A')*3+R.landHome('B')*4,64e6);D.settings={main:{landOff:true}};eq('land left out of price',calc(D).price('A').cost,271041739/3);R=calc(E());
+// Cost breakdowns
+for(const i of BOQ)if(i.e&&i.e!==99){const m=MAP[i.id];if(!m||(m[0][0]==='='?!KEPT[m[0].slice(1)]:m[0]!=='-'&&!JOB[m[0]]))throw Error('no job for '+i.id)}
+for(const [k,[m,l]] of Object.entries(JOB)){for(const x in m)if(!PX[x])throw Error(k+x);for(const x in l)if(!LAB[x])throw Error(k+x)}
+D=E();D.costs={};R=calc(D);eq('nothing changes until approved',R.roll(BL).plan,766605704);
+const c2=R.C.s2.tot;D.costs={'ok-s2':{...c2}};R=calc(D);eq('approved is the plan',R.S.s2.A.plan+R.S.s2.B.plan,c2.A+c2.B);eq('bill stays',R.S.s2.A.bill,32919069);
+D.costs['p-cement']={r:14000};R=calc(D);if(!R.C.s2.stale)throw Error('stale');eq('plan waits for approval',R.S.s2.A.plan,c2.A);
+eq('price reaches every stage',R.C.s4.lines.find(l=>l.id==='cement').r,14000);
+const c1=calc(E()).C.s1;D=E();D.costs={'ok-s1':{...c1.tot,bore:true}};R=calc(D);eq('borehole counted once',R.roll(BL).plan,766605704-4e6-3.4e6+c1.tot.A+c1.tot.B);
+const c6=R.C.s6.tot;D.costs={'ok-s6':{...c6}};eq('borehole kept if only plumbing is approved',calc(D).S.s6.A.plan,c6.A+1.7e6);
+D=E();D.costs={'c-1':{stage:'s2',name:'Test',A:2,B:0,r:500,b:'A'}};eq('own line',calc(D).C.s2.tot.A,c2.A+1000);
+D.costs['ok-s2']={...calc(D).C.s2.tot};D.spends={a:{stage:'s2',block:'A',item:'c:x1',amount:1500}};eq('over on a line',calc(D).S.s2.A.over,500);
+D.settings={main:{via:'contractor'}};R=calc(D);if(!(R.C.s2.tot.A>c2.A*1.3))throw Error('fee');
+R=calc({...E(),costs:{}});for(const s of STAGES){const c=R.C[s.id];if(c){console.log(s.id,s.n,((R.S[s.id].A.bill+R.S[s.id].B.bill)/1e6).toFixed(2),'->',((c.tot.A+c.tot.B)/1e6).toFixed(2),c.lines.length);if(process.argv[2])for(const l of c.lines)console.log('   ',l.id,l.n,l.q.A,l.q.B,l.u,l.r,Math.round(l.a.A+l.a.B))}}
 console.log(p.rec,R.price('B').rec);for(const m of materials(R,STAGES.map(s=>s.id)))console.log(m.g,m.n,m.q.A,m.q.B,m.u,m.c,m.h?m.h(m.q.A+m.q.B):'');
 console.log(ok,'checks passed');`,c);

@@ -29,6 +29,7 @@ seven homes: three 4-bed (Block A) and four 5-bed (Block B).
 | `api/plan.mjs` | Sends the bills to people who are signed in |
 | `server/core.mjs` | Database, passwords and sessions |
 | `server/boq.js`, `server/content.js` | Priced items, stages and bill checks |
+| `server/costs.js` | Current market prices and what each kind of work uses |
 | `test.js` | Calculation tests: `npm test` |
 
 ## Setting up accounts on Vercel
