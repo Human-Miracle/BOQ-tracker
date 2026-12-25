@@ -55,7 +55,8 @@ function calc(D){
   for(const s of STAGES) for(const b of BL){
     const v=S[s.id][b], steps=[...s.do,...s.ck,...boxes(C,s.id,b).map(l=>['c_'+l.id])];v.steps=steps.length;
     v.done=!!D.ticks[`${s.id}-done-${b}`];
-    v.ticks=steps.filter(p=>D.ticks[`${s.id}-${p[0]}-${b}`]).length;
+    // Finishing a block closes all its boxes.
+    v.ticks=v.done?steps.length:steps.filter(p=>D.ticks[`${s.id}-${p[0]}-${b}`]).length;
     // An explicit move wins. Without one, any tick or payment means work has begun.
     const mark=D.ticks[`${s.id}-start-${b}`];
     v.state=v.done?'done':mark?.v||(v.ticks||v.spent>0?'doing':'todo');
