@@ -3,7 +3,7 @@
 // A stage turns orange while it is in progress and into real materials when it is finished.
 // When nothing moves, many softly lit frames are averaged to get natural shade.
 const Scene=(()=>{
-  let T,ren,scene,cam,host,canvas,tip,ro,sun,sky,hemi,rtD,rtS,rtA,rtB,quad,qcam,qs,parts=[],opt={},hover=null,states={},shown=['A','B'],mode='today',raf=0,last=0,n=0,dirty=true,slow=0,lag=0,lite=false,hq=true,key='';
+  let T,ren,scene,cam,host,canvas,tip,ro,sun,sky,hemi,rtD,rtS,rtA,rtB,quad,qcam,qs,parts=[],opt={},hover=null,states={},shown=['A','B'],mode='today',at=0,raf=0,last=0,n=0,dirty=true,slow=0,lag=0,lite=false,hq=true,key='';
   let yaw=-1.25,yawTo=-.62,ex=0,exTo=0,rise=0,zoom=1,sx=0,sy=0,el=.6;
   const SAMPLES=self.sceneN||56,still=matchMedia('(prefers-reduced-motion: reduce)');
   const IDS=['s1','s2','s3','s4','s5','s6','s7','s8','s9'];
@@ -150,9 +150,9 @@ const Scene=(()=>{
   };
   const ring=(o,x,z)=>{for(let i=0;i<24;i++){const a=i/12*Math.PI,b=(i+1)/12*Math.PI;o.p.push(x+Math.cos(a)*.9,.02,z+Math.sin(a)*.9,x+Math.cos(b)*.9,.02,z+Math.sin(b)*.9);o.a.push(1,1)}};
 
-  const stateOf=(s,b)=>mode==='done'?'done':states[s]?.[b]||'todo';
+  const stateOf=(s,b)=>mode==='done'?'done':mode==='step'?(IDS.indexOf(s)<at?'done':IDS.indexOf(s)===at?'doing':'todo'):states[s]?.[b]||'todo';
   const target=p=>{
-    const st=stateOf(p.s,p.b),f=hover||opt.focus,skin=p.s==='s8'||p.s==='s9',begun=mode==='done'||IDS.some(s=>stateOf(s,p.b)!=='todo');
+    const st=stateOf(p.s,p.b),f=hover||opt.focus,skin=p.s==='s8'||p.s==='s9',begun=mode==='done'||mode==='step'||IDS.some(s=>stateOf(s,p.b)!=='todo');
     // Cars, plants and furniture arrive once a block is painted.
     if(p.s==='s0')return {o:stateOf('s9',p.b)==='done'&&!f&&!exTo&&shown.includes(p.b)?1:0,e:0,real:1,work:0};
     let real=+(st!=='todo'),work=+(st==='doing'),o=real?1:begun?.1:1,e=real?(work?.55:.13):begun?.34:.5;
@@ -223,6 +223,6 @@ const Scene=(()=>{
       build();tip=document.createElement('div');tip.className='tip';tip.hidden=true;ro=new ResizeObserver(size);canvas.setAttribute('aria-hidden','true');listen();return true},
     mount(e,o){const s=JSON.stringify([o.focus,o.shift,o.zoom,o.el,o.fit]);opt=o;if(host!==e||!canvas.isConnected){ro.disconnect();host=e;e.prepend(canvas);e.append(tip);tip.hidden=true;hover=null;ro.observe(e)}size();if(s!==key){key=s;wake()}else if(rise>=1&&W0){place();pin()}},
     set(st,sh){const k=JSON.stringify([st,sh]);states=st;shown=sh;if(k!==Scene.k){Scene.k=k;wake()}},
-    hover(s){hover=s;wake()}, look(m){mode=m==='done'?'done':'today';exTo=+(m==='apart');wake()}, turn(d){yawTo+=d;wake()}, face(y){yawTo=y;wake()}, settled:()=>rise>=1&&(n>=SAMPLES||!hq)
+    hover(s){hover=s;wake()}, look(m,n){mode=m==='done'||m==='step'?m:'today';at=n||0;exTo=+(m==='apart');wake()}, turn(d){yawTo+=d;wake()}, face(y){yawTo=y;wake()}, settled:()=>rise>=1&&(n>=SAMPLES||!hq)
   };
 })();
