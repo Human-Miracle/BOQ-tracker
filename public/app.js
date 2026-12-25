@@ -64,13 +64,12 @@ const nextStep=(id,B)=>STAGE[id].do.find(p=>B.some(b=>!D.ticks[`${id}-${p[0]}-${
 const drawing=()=>{
   const part=(s,b,col,d)=>{const p=R.S[s][b].prog;return `<path d="${d}" fill="${col}" fill-opacity="${p.toFixed(2)}" stroke="#111" stroke-width="1.6" stroke-linejoin="round"><title>Block ${b}, ${STAGE[s].n}: ${pc(p)} done</title></path>`};
   const box=(x,y,w,h)=>`M${x} ${y}h${w}v${h}h${-w}z`;
-  const bld=(b,x,bays,fl,bw)=>{const g=290,fh=54,w=bays*bw,top=g-fl*fh;let wall='',fr='',win='',strip='',ft='';
-    for(let f=0;f<fl;f++){const y=g-(f+1)*fh;fr+=box(x-3,y,w+6,6);for(let k=0;k<bays;k++){const X=x+k*bw;wall+=box(X+6,y+6,bw-6,fh-6);
-      if(f===0){win+=box(X+14,g-34,15,34)+box(X+37,g-34,bw-46,18)}else win+=box(X+14,y+18,(bw-28)/2,22)+box(X+18+(bw-28)/2,y+18,(bw-28)/2,22)}}
-    for(let k=0;k<=bays;k++){fr+=box(x+k*bw,top+6,6,fl*fh-6);ft+=box(x+k*bw-7,g+22,20,9)+box(x+k*bw,g+6,6,16)}
-    strip=box(x+6,top+6,w-6,8)+(fl>2?box(x+6,top+6+fh,w-6,8):'');
-    const pipe=x+w+16;
-    return `<g opacity="${bs().includes(b)?1:.28}">`+part('s2',b,'#b9c2cd',ft+box(x-5,g,w+16,6))+part('s4',b,'#c9b8a2',wall)+part('s8',b,'#efe7da',wall)+part('s9',b,'#e39a1d',strip)+part('s3',b,'#98a4b3',fr)+part('s7',b,'#8fd0ee',win)+part('s5',b,'#d8432b',`M${x-12} ${top}L${x+22} ${top-32}H${x+w-16}L${x+w+18} ${top}z`)+part('s6',b,'#54c3a4',box(pipe,g-70,3,70)+box(pipe+19,g-70,3,70)+`M${pipe-3} ${g-70}v-24q14-9 28 0v24z`+box(pipe-1,g+10,24,16))+`<text x="${x+w/2}" y="346" fill="#111" text-anchor="middle" font-size="15" font-weight="700">Block ${b}: ${HOMES[b]} × ${KIND[b]}</text></g>`};
+  const bld=(b,x,bays,fl,bw)=>{const g=290,fh=54,w=bays*bw,top=g-fl*fh,R0=11;let wall='',fr='',win='',dark='',ft='',rib='',step='';
+    for(let k=0;k<bays;k++){const X=x+k*bw,E=X+bw;dark+=box(E-20,top-16,16,fl*fh-fh+14);step+=box(X+bw-34,g-5,26,5);ft+=box(X-7,g+22,20,9)+box(X,g+6,6,16);
+      for(let f=0;f<fl;f++){const y=g-(f+1)*fh;wall+=box(X+5,y+6,bw-10,fh-6);win+=f?box(X+14,y+16,bw-40,fh-18):box(X+12,g-40,8,24)+box(X+24,g-40,8,24)+box(E-30,g-40,14,40);
+        if(f){const Y=y+fh;rib+=`M${X} ${f===fl-1?top-20:Y-fh+R0}V${Y-R0}q0 ${R0} ${R0} ${R0}H${E-R0}q${R0} 0 ${R0} ${R0}V${f===1?g:Y+fh-R0}`}}}
+    ft+=box(x+w-7,g+22,20,9);for(let f=1;f<=fl;f++)fr+=box(x-2,g-f*fh,w+4,5);const n=R.S.s3[b].prog;
+    return `<g opacity="${bs().includes(b)?1:.28}">`+part('s2',b,'#b9c2cd',ft+box(x-5,g,w+10,6)+step)+part('s4',b,'#c9b8a2',wall)+part('s8',b,'#fff1df',wall)+part('s3',b,'#98a4b3',fr)+part('s7',b,'#54626b',win)+part('s5',b,'#a8957c',box(x+2,top-13,w-4,18))+part('s9',b,'#55514f',dark)+`<path d="${rib}" fill="none" stroke="#111" stroke-width="8.5"/><path d="${rib}" fill="none" stroke="${n?'#fff':'#e4e8ea'}" stroke-width="5.5"/>`+part('s6',b,'#34383b',box(x+w+12,g-70,3,70)+box(x+w+25,g-70,3,70)+box(x+w+9,g-90,22,20))+`<text x="${x+w/2}" y="346" fill="#111" text-anchor="middle" font-size="15" font-weight="700">Block ${b}: ${HOMES[b]} × ${KIND[b]}</text></g>`};
   return `<svg viewBox="0 0 640 358" role="img" aria-label="Drawing of the two blocks. Parts fill with colour as stages are finished."><path d="M0 296H640" stroke="#111" stroke-width="2"/><path d="M0 296H640V358H0z" fill="#cfd5d9"/>${bld('A',22,3,2,64)}${bld('B',296,4,3,70)}</svg>`};
 
 const COVER={land:'Land',legal:'Legal',permit:'Approval'};
@@ -267,7 +266,7 @@ const route=()=>{const h=location.hash.slice(1),m=h.match(/^stage-(\d+)$/);retur
 const model=()=>{const el=$('scene');if(!el||!Scene.start())return;el.querySelector(':scope>svg')?.remove();if($('ctl'))$('ctl').hidden=false;
   const [v,a]=route(),wide=innerWidth>900,st={};for(const s of WORK)st[s.id]={A:R.S[s.id].A.state,B:R.S[s.id].B.state};
   const pins=[...el.querySelectorAll('[data-pin]')].map(e=>({el:e,b:e.dataset.pin,s:e.dataset.s})),mid=innerWidth>1240;
-  Scene.set(st,bs());Scene.mount(el,v==='stage'?{focus:STAGE[a].do.length?a:null,zoom:mid?.72:wide?.66:.95,el:.3,shift:mid?[.04,.0]:wide?[-.04,.02]:[0,.02],pins}:{shift:mid?[0,-.07]:wide?[-.1,.03]:[0,.06],zoom:mid?.63:wide?.62:.86,el:.34,pins,open:s=>location.hash='stage-'+s.slice(1),label:(s,b)=>`${STAGE[s].n}, Block ${b}: ${SN[R.S[s][b].state].toLowerCase()}`,onHover:s=>{for(const x of document.querySelectorAll('[data-hov]'))x.classList.toggle('on',x.dataset.hov===s)}})};
+  Scene.set(st,bs());Scene.mount(el,v==='stage'?{focus:STAGE[a].do.length?a:null,zoom:mid?.6:wide?.58:.95,el:.36,shift:mid?[.02,.02]:wide?[-.04,.02]:[0,.02],pins}:{shift:mid?[-.015,-.065]:wide?[-.07,.1]:[0,.06],zoom:mid?.575:wide?.56:.9,el:.38,pins,open:s=>location.hash='stage-'+s.slice(1),label:(s,b)=>`${STAGE[s].n}, Block ${b}: ${SN[R.S[s][b].state].toLowerCase()}`,onHover:s=>{for(const x of document.querySelectorAll('[data-hov]'))x.classList.toggle('on',x.dataset.hov===s)}})};
 const render=()=>{
   const [v,a]=route(),html=V[v](a),f=document.activeElement,k=f?.id&&$('main').contains(f)?{id:f.id,v:f.value,s:f.selectionStart,e:f.selectionEnd}:null;
   const rl=document.querySelector('.bars8')?.scrollLeft,kp=[...$('main').querySelectorAll('[data-keep]')].filter(e=>e.value).map(e=>[e.id,e.value]),dt=!!$('main').querySelector('details[open]');gid=0;$('tip').hidden=true;

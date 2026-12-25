@@ -5,7 +5,7 @@ seven homes: three 4-bed (Block A) and four 5-bed (Block B).
 
 ## What it does
 - **Board:** moves each stage from not started to in progress to finished, for one block or both
-- **3D model:** a paper model of both blocks. A stage turns orange while in progress and into real materials when finished. Switch to Finished to see the end result, or Layers to take it apart
+- **3D model:** both blocks and the yard, drawn from the architect’s picture. It starts as a paper model. A stage turns orange while in progress and into real materials when finished. Switch to Finished to see the end result, or Layers to take it apart
 - **Stages:** steps, checks, materials and priced items for each stage of the build
 - **Spending:** records payments and shows how far over or under budget you are
 - **Extra costs:** adds costs the bills leave out, such as land, kitchens and fencing
