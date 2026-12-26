@@ -8,7 +8,7 @@ seven homes: three 4-bed (Block A) and four 5-bed (Block B).
 - **Overview:** what to do next, a timeline that plays the build stage by stage with the running cost, likely selling prices, why the total differs from the bills, and the biggest costs ahead
 - **3D model:** both blocks and the yard, drawn from the architect’s picture. It starts as a paper model. A stage turns orange while in progress and into real materials when finished. Switch to Finished to see the end result, or Layers to take it apart
 - **Stages:** steps, checks, materials and priced items for each stage of the build
-- **Spending:** records payments and shows how far over or under budget you are
+- **Spending:** records payments and shows how far over or under budget you are, with a quick form, filters by stage, supplier and month, and a warning when a payment looks entered twice
 - **Extra costs:** adds costs the bills leave out, such as land, kitchens and fencing
 - **Checks:** lists possible errors in the bills, with corrections you can apply or undo
 - **Land and fees:** money spent before building, kept apart from the bills, with an Excel import and the full cost of one home
