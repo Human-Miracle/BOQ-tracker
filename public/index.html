@@ -3,6 +3,7 @@
 <title>Seven homes build tracker</title>
 <meta name="claude:search" content="A construction cost tracker for two residential blocks, seven homes in all. A 3D model of the blocks changes as stages move from not started to in progress to finished on a board. People record payments, see what is over or under the bill of quantities, tick off site steps and get a selling price per home. Light frosted cards, thin type and orange accents around a paper model that turns into real materials. Also: building budget app, BOQ tracker, site kanban.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#e6e9ea">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"><link rel="apple-touch-icon" href="/icons/apple.png"><meta name="apple-mobile-web-app-title" content="Seven homes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preload" as="script" href="scene.js"><link rel="preload" as="script" href="vendor/three.min.js"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2315181b'/%3E%3Cpath d='M16 7l9 5-9 5-9-5zM7 17l9 5 9-5' fill='none' stroke='%23ff7a2b' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200..700&display=swap">
@@ -18,7 +19,7 @@ button,.btn{font:600 14px/1.1 "Plus Jakarta Sans",system-ui,sans-serif;min-heigh
 button:hover,.btn:hover{background:var(--ink);color:#fff}button:active,.btn:active{transform:scale(.96)}
 .p{background:var(--ink);color:#fff}.p:hover{background:var(--or);color:var(--ink)}.q{background:none;box-shadow:none;padding:0 8px;text-decoration:underline;text-decoration-color:#15181b55;text-underline-offset:4px}.q:hover{background:#15181b0f;color:var(--ink)}.danger{color:var(--over)}button:disabled{opacity:.5}
 :focus-visible{outline:2.5px solid var(--act);outline-offset:3px}
-input,select{font:400 16px "Plus Jakarta Sans",system-ui,sans-serif;width:100%;min-height:50px;padding:8px 14px;border:1px solid #80898f;border-radius:14px;background:#fff;color:var(--ink)}
+input,select,textarea{font:400 16px "Plus Jakarta Sans",system-ui,sans-serif;width:100%;min-height:50px;padding:8px 14px;border:1px solid #80898f;border-radius:14px;background:#fff;color:var(--ink)}
 label{display:grid;gap:7px;font-weight:600;font-size:14px}label small{font-weight:400}
 [hidden]{display:none!important}
 svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -184,7 +185,7 @@ main>section.sp-t{align-items:stretch}.mo .hd{align-items:start}.mo .hd>div:firs
 @media(prefers-reduced-motion:no-preference){.just .bx[aria-checked=true]{animation:pop .4s cubic-bezier(.2,1.6,.4,1)}.just .bx[aria-checked=true] svg{animation:drw .35s .05s backwards}@keyframes pop{from{transform:scale(.8)}}@keyframes drw{from{stroke-dashoffset:1}}.just+.lnb .lnm b{animation:stk .45s}@keyframes stk{from{background-size:0 1.5px}}.dtx{animation:dtl .35s cubic-bezier(.2,.8,.2,1)}@keyframes dtl{from{opacity:0;transform:translateY(-8px)}}}
 .pcr{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,.8fr)) minmax(270px,auto);gap:10px 18px;align-items:center;padding-block:16px;border-top:1px solid var(--line)}.pcr:first-child{border:0}.pcr>a{text-decoration:none;display:grid}.pcr>div:not(.act){display:grid}.pcr h3{font-size:18px;font-weight:500}.pcr .act{justify-content:flex-end}
 @media(max-width:1100px){.pcr{grid-template-columns:repeat(3,minmax(0,1fr))}.pcr>a,.pcr .act{grid-column:1/-1;justify-content:start}}
-dialog.gd{height:auto;margin:auto;width:min(440px,calc(100vw - 28px));max-width:none;border-radius:30px}dialog.gd form{min-height:0}
+dialog.gd{height:fit-content;max-height:calc(100dvh - 20px);overflow:auto;margin:auto;width:min(440px,calc(100vw - 28px));max-width:none;border-radius:30px}dialog.gd form{min-height:0}
 #bring{margin:0 var(--g) 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}#bring p{max-width:46em}
 
 @media(max-width:1240px){.dash{grid-template:"t s" auto "c s" minmax(300px,1fr) "b b" auto "l l" auto/minmax(0,1fr) 316px}.dash.one{grid-template:"t s" auto "c s" 1fr/minmax(0,1fr) 316px}.top{grid-template-columns:auto 1fr}.nav{order:9;grid-column:1/-1;justify-self:center}.dash .scene{bottom:auto;height:820px;top:-130px}}
@@ -215,13 +216,20 @@ dialog{width:100vw;max-width:none;height:auto;max-height:94dvh;margin:auto 0 0;b
 @media(max-width:1180px){.wk2{grid-template-columns:minmax(0,1fr)}.rcp2{position:static;order:-1;max-height:none}.tbs{display:none}}
 @media(max-width:900px){.dash.one{grid-template:"t" auto "c" 300px "k" auto "s" auto/minmax(0,1fr);min-height:0}.dash.one .ctl{grid-area:c}.one .side{padding:0}.bks{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}.sts{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.tbar{top:70px;border-radius:24px;margin-inline:calc(var(--g) - 4px);padding:5px}.tbar .seg{width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:auto}.tbar .seg button{padding:0 8px;font-size:14px;gap:5px;min-height:44px}.rcp2 .mix{display:none}.grl>header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}.grl header>b{grid-area:1/2;margin:0}.grl header .q{grid-area:2/2;justify-self:end;margin-right:-8px}.grl header>.m{grid-area:2/1}.lst{padding:16px 14px}.lst .head .seg{width:100%}.lst .head .seg button{flex:1;padding:0 8px}.lnb{grid-template-columns:minmax(0,1fr) auto;padding-inline:6px 2px;gap:2px 10px;font-size:15px}.lnb>svg{display:none}.sh{left:6px}.ab{gap:4px}.clr .ab{flex-direction:column;padding-block:8px}.dtx{padding:16px}.dtx .act button{flex:1 1 auto}.pn{gap:10px}.pn a{padding:16px;gap:10px}.tml li{gap:10px}}
+/* how to install */
+.inw{padding:clamp(20px,3vw,30px);display:grid;gap:20px}.inh{display:grid;grid-template-columns:60px 1fr;gap:16px;align-items:start}.inh h2{font-size:28px;outline:0}.inh p{margin-top:6px}.inh img{border-radius:17px}#insB{display:grid;gap:18px}#insB .seg{display:grid;grid-template-columns:repeat(3,1fr);background:#15181b0b;box-shadow:none}#insB .seg button{padding:0 8px}
+.ins{list-style:none;margin:0;padding:0;display:grid;gap:4px;counter-reset:n}.ins li{display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:center;padding:9px 0;counter-increment:n}.ins li+li{border-top:1px solid var(--line)}.ins i{position:relative;width:46px;height:46px;border-radius:15px;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}.ins i svg{width:22px;height:22px}.ins .dt svg{stroke-width:3.4}.ins i::before{content:counter(n);position:absolute;top:-6px;left:-6px;width:20px;height:20px;border-radius:99px;background:var(--ink);color:#fff;font:600 11.5px/20px "Plus Jakarta Sans",system-ui,sans-serif;text-align:center}.ins span{display:grid;gap:2px;line-height:1.35}#insB .act .p{flex:1 1 100%;min-height:50px}
+/* items with a description and parts */
+textarea{resize:vertical;line-height:1.45;padding-block:12px}.fld{display:grid;gap:10px}.fld h3{font-size:14px}.nwi{margin-left:auto}#coParts{display:grid;gap:8px}.ptr{display:grid;grid-template-columns:minmax(0,1fr) 128px 44px;gap:6px}.ptr .q{padding:0}#coSum,.note.dsc{display:grid;gap:10px;justify-items:start}#coSum .tr{width:100%}#coSum.bad{background:#ffe3e9}
+.dtx>.dsc{grid-column:1/-1}.dsc:not(.note){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px 30px}.dsc>div{display:grid;gap:7px;align-content:start}.dsc>div>p{white-space:pre-line;overflow-wrap:anywhere;max-width:60ch}.pts{display:grid;gap:8px}.pts .bl+.bl{border-top:1px solid var(--line);padding-top:8px}.pts .bl span{overflow-wrap:anywhere}
+@media(max-width:700px){.lst .head .nwi{margin:0;width:100%}.ptr{grid-template-columns:minmax(0,1fr) 104px 40px}}
 </style></head><body>
 <header class="top"><a class="logo" href="#overview" aria-label="Seven homes build tracker"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#15181b"/><path d="M16 7l9 5-9 5-9-5zM7 17l9 5 9-5" fill="none" stroke="#ff7a2b" stroke-width="2.2" stroke-linejoin="round"/></svg><span>Seven homes</span></a><nav class="nav" id="nav" aria-label="Sections"></nav>
 <div class="rt"><div class="seg" role="group" aria-label="Which block to show"><button data-block="both">Both</button><button data-block="A" aria-label="Block A">A</button><button data-block="B" aria-label="Block B">B</button></div><button class="add p" data-spend>Add spending</button></div></header>
 <div id="status" role="status"></div>
 <main id="main"></main>
 <div id="bring" class="crd" role="region" aria-label="Entries saved in this browser" hidden></div>
-<footer><p class="m" id="where"></p><div class="act"><button data-export>Download spreadsheet</button><button data-backup>Back up</button><button data-restore>Restore</button><input type="file" id="xls" accept=".xlsx,.xls" hidden aria-label="Budget and Expense Tracker file"><button data-out hidden>Sign out</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="Backup file"></div></footer>
+<footer><p class="m" id="where"></p><div class="act"><button data-export>Download spreadsheet</button><button data-backup>Back up</button><button data-restore>Restore</button><input type="file" id="xls" accept=".xlsx,.xls" hidden aria-label="Budget and Expense Tracker file"><button data-install>Install app</button><button data-out hidden>Sign out</button><input type="file" id="file" accept=".json,application/json" hidden aria-label="Backup file"></div></footer>
 
 <datalist id="whos"></datalist>
 <dialog id="spendDlg" aria-labelledby="spT"><form id="spendForm" novalidate>
@@ -258,8 +266,15 @@ dialog{width:100vw;max-width:none;height:auto;max-height:94dvh;margin:auto 0 0;b
 
 <dialog id="costDlg" aria-labelledby="coT"><form id="costForm" novalidate>
 <div class="head"><h2 id="coT">Change this line</h2><button type="button" class="q" data-close>Close</button></div><p id="coSub"></p>
-<label id="coNameL"><span>What is it?</span><input id="coName" maxlength="120" placeholder="Gravel for the driveway"></label>
-<div class="fields"><label id="coQAl"><span>Block A quantity</span><input id="coQA" inputmode="decimal"></label><label id="coQBl"><span>Block B quantity</span><input id="coQB" inputmode="decimal"></label><label id="coRl"><span>Price each (₦)</span><input id="coR" inputmode="decimal"></label><label id="coUnitL"><span>Unit, if it has one</span><input id="coUnit" maxlength="20" placeholder="bag, trip, day"></label></div>
+<label id="coNameL"><span>What is it?</span><input id="coName" maxlength="120" autocomplete="off" placeholder="Woodwork"></label>
+<label id="coStageL"><span>Stage</span><select id="coStage"></select></label>
+<div id="coWhere" class="fld"><h3 id="coWh">Which block is it for?</h3><div class="pk" role="group" aria-labelledby="coWh"><button type="button" data-cw="A">Block A</button><button type="button" data-cw="B">Block B</button><button type="button" data-cw="both">One item for both</button></div><p class="m" id="coWhy" aria-live="polite"></p></div>
+<div id="coModes" class="fld"><h3 id="coMh">What does it cost?</h3><div class="pk" role="group" aria-labelledby="coMh"><button type="button" data-cm="sum">One amount</button><button type="button" data-cm="qty">Quantity × price</button></div></div>
+<label id="coAmtL"><span>Amount in naira</span><input id="coAmt" inputmode="decimal" autocomplete="off" placeholder="100,000"><small>You can type 100k or 1.2m. Leave it empty to use the total of the parts, or if you only want a box to tick.</small></label>
+<div class="fields" id="coF"><label id="coQAl"><span>Block A quantity</span><input id="coQA" inputmode="decimal"></label><label id="coQBl"><span>Block B quantity</span><input id="coQB" inputmode="decimal"></label><label id="coRl"><span>Price each (₦)</span><input id="coR" inputmode="decimal"></label><label id="coUnitL"><span>Unit, if it has one</span><input id="coUnit" maxlength="20" placeholder="bag, trip, day"></label></div>
+<p id="coAll2" hidden></p><p id="coTwin" class="note" hidden></p>
+<label><span>Description</span><textarea id="coD" rows="3" maxlength="1500" placeholder="Size, type of wood, who is doing it"></textarea></label>
+<div class="fld"><h3>Cost breakdown</h3><p class="m">Optional. List what the money pays for.</p><div id="coParts"></div><div class="act"><button type="button" id="coAdd" data-cadd><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a part</button></div><div id="coSum" class="note" aria-live="polite" hidden></div></div>
 <label class="ch" id="coAllL"><input type="checkbox" id="coAll"><span>Use this price in every stage</span></label><p class="err" id="coErr" role="alert"></p>
 <div class="act"><button class="p">Save</button><button type="button" id="coReset">Use the suggested figures</button><button type="button" class="danger" id="coDel">Remove this line</button></div></form></dialog>
 
@@ -272,5 +287,6 @@ dialog{width:100vw;max-width:none;height:auto;max-height:94dvh;margin:auto 0 0;b
 <div class="act"><button class="p">Save</button><button type="button" id="prReset">Go back to the bill</button></div></form></dialog>
 <div id="tip" class="tip" hidden></div>
 <div id="toast" role="status" hidden><span></span><button></button></div>
-<script src="boot.js"></script>
+<dialog id="insDlg" class="gd" aria-labelledby="insT"><div class="inw"><div class="inh"><img src="/icons/192.png" width="60" height="60" alt=""><div><h2 id="insT" tabindex="-1">Install the app</h2><p class="m">It opens from your home screen, full screen, like any other app. It is free and takes a few seconds.</p></div></div><div id="insB"></div></div></dialog>
+<script src="install.js"></script><script src="boot.js"></script>
 </body></html>

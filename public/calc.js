@@ -26,7 +26,9 @@ function calc(D){
   }
   const sw=Object.fromEntries(STAGES.map(s=>[s.id,ratio(S[s.id].A.bill,S[s.id].B.bill)||shared]));
   // An approved breakdown replaces the bill as that stage's plan. The bill itself never changes.
-  for(const s of STAGES){const ok=CO['ok-'+s.id];if(C[s.id]&&ok&&!ok.keep)for(const b of BL)S[s.id][b].plan=ok[b]}
+  for(const s of STAGES){const ok=CO['ok-'+s.id];if(C[s.id]&&ok&&!ok.keep)for(const b of BL)S[s.id][b].plan=C[s.id].ok[b];
+    // Items people add count straight away, with or without that approval.
+    else if(C[s.id])for(const b of BL)S[s.id][b].plan+=C[s.id].own[b]}
   // The bills price a borehole in each block. It stays there until Site setup is approved with its own.
   const bore=!!(CO['ok-s1']&&!CO['ok-s1'].keep&&CO['ok-s1'].bore), s6ok=CO['ok-s6']&&!CO['ok-s6'].keep;
   for(const b of BL){if(bore&&!s6ok)S.s6[b].plan-=L[BORE][b].plan;if(!bore&&s6ok)S.s6[b].plan+=L[BORE][b].plan}
@@ -39,8 +41,8 @@ function calc(D){
   const isp={}, csp={};
   for(const x of Object.values(D.spends)){
     const st=STAGE[x.stage]?x.stage:'s11';
-    const it=x.item&&L[x.item], ex=x.item?.startsWith('x:')&&X[x.item.slice(2)];
-    const w=x.block==='both'?(it&&ratio(it.A.plan,it.B.plan))||(ex&&ex.w)||sw[st]:{A:+(x.block==='A'),B:+(x.block==='B')};
+    const it=x.item&&L[x.item], ex=x.item?.startsWith('x:')&&X[x.item.slice(2)], cl=x.item?.startsWith('c:')&&C[st]?.lines.find(l=>l.own&&l.one&&'c:'+l.id===x.item);
+    const w=cl?cl.w:x.block==='both'?(it&&ratio(it.A.plan,it.B.plan))||(ex&&ex.w)||sw[st]:{A:+(x.block==='A'),B:+(x.block==='B')};
     for(const b of BL){
       const a=x.amount*w[b]; S[st][b].spent+=a;
       if(it){isp[x.item]??={A:0,B:0};isp[x.item][b]+=a}
@@ -51,7 +53,7 @@ function calc(D){
   const EPS=.5;
   for(const [id,v] of Object.entries(isp)) if(!C[stageOf[ITEM[id].e]]?.ok) for(const b of BL){const o=v[b]-L[id][b].plan;if(o>EPS)S[stageOf[ITEM[id].e]][b].over+=o}
   for(const x of Object.values(X)) for(const b of BL){const o=x.spent[b]-x.plan[b];if(o>EPS)S[x.stage][b].over+=o}
-  for(const [k,v] of Object.entries(csp)){const [st,id]=k.split(':'),l=C[st]?.ok&&C[st].lines.find(l=>l.id===id);if(l)for(const b of BL){const o=v[b]-l.a[b];if(o>EPS)S[st][b].over+=o}}
+  for(const [k,v] of Object.entries(csp)){const [st,id]=k.split(':'),l=C[st]?.lines.find(l=>l.id===id&&(C[st].ok||l.own));if(l)for(const b of BL){const o=v[b]-l.a[b];if(o>EPS)S[st][b].over+=o}}
   for(const s of STAGES) for(const b of BL){
     const v=S[s.id][b], steps=[...s.do,...s.ck,...boxes(C,s.id,b).map(l=>['c_'+l.id])];v.steps=steps.length;
     v.done=!!D.ticks[`${s.id}-done-${b}`];
@@ -103,11 +105,13 @@ function costs(D,L){
     const one=s.id==='s1', up=(x,u,g)=>g==='l'?Math.round(x*100)/100:u==='t'?near(x,.5):u==='kg'?Math.ceil(x):EACH.has(u)?Math.ceil(x-1e-6):x;
     let lines=[...M.values()].map(l=>{
       if(one){const t=up(l.q.A+l.q.B,l.u,l.g);l.q={A:t/2,B:t/2}}else for(const b of BL)l.q[b]=up(l.q[b],l.u,l.g);
-      l.q0={...l.q};const o=O[`l-${s.id}-${l.id}`];if(o){for(const b of BL)if(o[b]!=null)l.q[b]=o[b];if(o.r!=null)l.r=o.r;l.off=!!o.off;l.changed=o.r!=null||BL.some(b=>o[b]!=null)}
+      l.q0={...l.q};const o=O[`l-${s.id}-${l.id}`];if(o){for(const b of BL)if(o[b]!=null)l.q[b]=o[b];if(o.r!=null)l.r=o.r;l.off=!!o.off;l.changed=o.r!=null||BL.some(b=>o[b]!=null);l.d=o.d;l.p=o.p}
       l.one=one;return l});
     const off=lines.filter(l=>l.off);lines=lines.filter(l=>!l.off&&(l.q.A>0||l.q.B>0||l.changed));
-    for(const [id,c] of Object.entries(O).filter(([k,c])=>k.startsWith('c-')&&c.stage===s.id).sort((a,b)=>(a[1].at||0)-(b[1].at||0)))
-      lines.push({id:'x'+id.slice(2),own:id,n:c.name,u:c.u||'nr',q:{A:c.A||0,B:c.B||0},r:c.r||0,g:'c',b:c.b||'both',todo:!((c.A||c.B)&&c.r)});
+    // An item for both blocks is one thing with one amount. Its share of each block follows the bill, as payments do.
+    const t={A:sum(itemsOf[s.id],i=>i.A[2]),B:sum(itemsOf[s.id],i=>i.B[2])},w={A:t.A/(t.A+t.B),B:t.B/(t.A+t.B)};
+    for(const [id,c] of Object.entries(O).filter(([k,c])=>k.startsWith('c-')&&c.stage===s.id).sort((a,b)=>(a[1].at||0)-(b[1].at||0))){const A=c.A||0,B=c.B||0,one=!!c.one&&c.b==='both';
+      lines.push({id:'x'+id.slice(2),own:id,at:c.at||0,n:c.name,u:c.u||'nr',q:one?{A:(A+B)*w.A,B:(A+B)*w.B}:{A,B},r:c.r||0,g:'c',b:c.b||'both',one,w,d:c.d,p:c.p,todo:!((A||B)&&c.r)})}
     for(const l of lines)l.a={A:l.q.A*l.r,B:l.q.B*l.r};
     out[s.id]=total(s.id,lines,off);
   }
@@ -116,8 +120,11 @@ function costs(D,L){
   out.s10=total('s10',l10,[]);
   function total(id,lines,off){
     const fee={},tot={};for(const b of BL){fee[b]=id==='s10'?0:sum(lines.filter(l=>'mls'.includes(l.g)),l=>l.a[b])*mk;tot[b]=Math.round(sum(lines,l=>l.a[b])+fee[b])}
-    const d=O['ok-'+id],ok=d&&!d.keep?d:null;
-    return {lines,off,fee,tot,ok,keep:!!d?.keep&&BL.every(b=>Math.abs(d[b]-tot[b])<1),stale:!!ok&&BL.some(b=>Math.abs(ok[b]-tot[b])>1),bore:id==='s1'&&lines.some(l=>l.id==='bdrill')};
+    // Added items are kept out of the approval, so adding one never undoes it. d.own is what they came to on the day.
+    const d=O['ok-'+id],own={},was={},M=lines.filter(l=>l.own);
+    for(const b of BL){own[b]=Math.round(sum(M,l=>l.a[b]));was[b]=d?.own?.[b]??Math.round(sum(M.filter(l=>d&&l.at<=(d.at||0)),l=>l.a[b]))}
+    const same=x=>BL.every(b=>Math.abs(d[b]-was[b]-tot[b]+own[b])<=x),ok=d&&!d.keep?{...d,A:d.A-was.A+own.A,B:d.B-was.B+own.B}:null;
+    return {lines,off,fee,tot,own,ok,keep:!!d?.keep&&same(1),stale:!!ok&&!same(2),bore:id==='s1'&&lines.some(l=>l.id==='bdrill')};
   }
   return out;
 }

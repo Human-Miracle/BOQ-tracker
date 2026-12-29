@@ -1,0 +1,15 @@
+{
+  "id": "/", "name": "Seven homes build tracker", "short_name": "Seven homes",
+  "description": "Stages, costs and payments for the build.",
+  "start_url": "/", "scope": "/", "display": "standalone",
+  "background_color": "#e6e9ea", "theme_color": "#e6e9ea", "lang": "en",
+  "icons": [
+    { "src": "/icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Stages", "url": "/#stages" },
+    { "name": "Spending", "url": "/#spending" }
+  ]
+}

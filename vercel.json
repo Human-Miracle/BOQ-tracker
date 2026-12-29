@@ -11,6 +11,7 @@
         { "key": "Referrer-Policy", "value": "same-origin" },
         { "key": "X-Robots-Tag", "value": "noindex" }
       ]
-    }
+    },
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
   ]
 }

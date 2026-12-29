@@ -26,6 +26,7 @@ export const POST = guard(async request => {
     if (!COLS.includes(coll) || !/^[\w-]{1,80}$/.test(id || '') || more !== undefined || !(data === null || isO(data)) || JSON.stringify(data).length > 10000 ||
       (data && coll === 'land' && ![data.amount, data.budget].every(n => typeof n === 'number' && n >= 0 && n < 1e13)) ||
       (data && coll === 'costs' && ![data.A, data.B, data.r, data.m].every(n => n === undefined || (typeof n === 'number' && n >= 0 && n < 1e13))) ||
+      (data && coll === 'costs' && data.p !== undefined && !(Array.isArray(data.p) && data.p.length <= 40 && data.p.every(x => isO(x) && typeof x.n === 'string' && typeof x.a === 'number' && x.a >= 0 && x.a < 1e13))) ||
       (data && money && !(typeof data.amount === 'number' && data.amount > 0 && data.amount < 1e13 && ['A', 'B', 'both'].includes(data.block)))) throw new Refuse(400, 'One of those entries is not valid.', 'bad');
     last.set(path, { coll, id, data });
   }

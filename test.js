@@ -34,6 +34,14 @@ const c6=R.C.s6.tot;D.costs={'ok-s6':{...c6}};eq('borehole kept if only plumbing
 D=E();D.costs={'c-1':{stage:'s2',name:'Test',A:2,B:0,r:500,b:'A'}};eq('own line',calc(D).C.s2.tot.A,c2.A+1000);
 D.costs['ok-s2']={...calc(D).C.s2.tot};D.spends={a:{stage:'s2',block:'A',item:'c:x1',amount:1500}};eq('over on a line',calc(D).S.s2.A.over,500);
 D.settings={main:{via:'contractor'}};R=calc(D);if(!(R.C.s2.tot.A>c2.A*1.3))throw Error('fee');
+// Items people add
+D=E();D.costs={'c-w':{stage:'s7',name:'Woodwork',b:'both',one:true,A:5e4,B:5e4,r:1,u:'sum',at:5}};R=calc(D);eq('item counts at once',R.roll(BL).plan,766605704+1e5);
+const wl=R.C.s7.lines.find(l=>l.own);eq('counted once',wl.a.A+wl.a.B,1e5);if(boxes(R.C,'s7','A').filter(l=>l.own).length!==1)throw Error('box');
+D.spends={a:{stage:'s7',block:'A',item:'c:xw',amount:1e5}};R=calc(D);eq('paying a shared item is not over',R.S.s7.A.over+R.S.s7.B.over,0);
+D.spends.a.amount=13e4;R=calc(D);eq('over on a shared item',R.S.s7.A.over+R.S.s7.B.over,3e4);
+D=E();D.costs={'ok-s7':{...calc(E()).C.s7.tot,at:9}};const p7=calc(D).roll(BL).plan;D.costs['c-w']={stage:'s7',name:'W',b:'A',A:1e5,B:0,r:1,u:'sum',at:10};R=calc(D);eq('added after approval',R.roll(BL).plan,p7+1e5);if(R.C.s7.stale)throw Error('item undid approval');
+D.costs['ok-s7']={...R.C.s7.tot,own:R.C.s7.own,at:11};eq('approved with it, once',calc(D).roll(BL).plan,p7+1e5);D.costs['c-w'].A=2e5;R=calc(D);eq('edited later',R.roll(BL).plan,p7+2e5);if(R.C.s7.stale)throw Error('stale');delete D.costs['c-w'];R=calc(D);eq('deleted later',R.roll(BL).plan,p7);if(R.C.s7.stale)throw Error('stale 2');
+D=E();const t7=calc(D).C.s7.tot;D.costs={'ok-s7':{...t7,keep:true,at:1},'c-w':{stage:'s7',name:'W',b:'B',A:0,B:1e5,r:1,at:2}};R=calc(D);eq('added when keeping the bill',R.roll(BL).plan,766605704+1e5);if(!R.C.s7.keep)throw Error('keep');
 R=calc({...E(),costs:{}});for(const s of STAGES){const c=R.C[s.id];if(c){console.log(s.id,s.n,((R.S[s.id].A.bill+R.S[s.id].B.bill)/1e6).toFixed(2),'->',((c.tot.A+c.tot.B)/1e6).toFixed(2),c.lines.length);if(process.argv[2])for(const l of c.lines)console.log('   ',l.id,l.n,l.q.A,l.q.B,l.u,l.r,Math.round(l.a.A+l.a.B))}}
 console.log(p.rec,R.price('B').rec);for(const m of materials(R,STAGES.map(s=>s.id)))console.log(m.g,m.n,m.q.A,m.q.B,m.u,m.c,m.h?m.h(m.q.A+m.q.B):'');
 console.log(ok,'checks passed');`,c);

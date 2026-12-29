@@ -13,6 +13,8 @@ seven homes: three 4-bed (Block A) and four 5-bed (Block B).
 - **Checks:** lists possible errors in the bills, with corrections you can apply or undo
 - **Land and fees:** money spent before building, kept apart from the bills, with an Excel import and the full cost of one home
 - **Selling price:** break-even price, recommended price and profit per home
+- **Items:** add your own to any stage, for Block A, Block B or as one item for both, with a description and a breakdown of the cost
+- **Install:** works as an app on phones and computers, with a guide for each device. Prices are never kept offline
 - **Export:** downloads everything as a spreadsheet
 
 ## Files
@@ -22,6 +24,7 @@ seven homes: three 4-bed (Block A) and four 5-bed (Block B).
 | `public/boot.js` | Sign-in card, then loads the rest |
 | `public/app.js` | Screens, forms and the board |
 | `public/calc.js` | Budget, forecast and pricing rules |
+| `public/install.js`, `public/sw.js`, `public/manifest.webmanifest` | Installing the app, and opening it without a connection |
 | `public/scene.js` | The 3D model |
 | `public/store.js` | Saving, syncing between devices |
 | `public/vendor/three.min.js` | three.js r128 (MIT licence) |
